@@ -385,3 +385,45 @@ H5 ① 卡片下方新增「上传并打印」：选一个或多个 `.3mf`，提
 
 **只提示，不阻断**，用户仍可照常上传打印。
 实测这件勾支撑切片：37 分钟 / 13.04g / 77 条 Support + 31 条 interface。
+
+
+## 版本管理（git）
+
+仓库已初始化：主分支 `main`，首次提交 `578b126`（43 个文件，仓库本体 3.18 MB）。
+
+### 入库的内容
+- `app/`：后端（上传解析、摆盘、支撑评级、切片、FTPS 上传）
+- `web/`：H5 四步流程、单件 3D 小窗
+- `profiles/`：Orca 预设（机器 P1S、PLA 基本耗材、0.20 工艺、`presets.yaml`）
+- `models/`：三个 orca cat 示例件，自测用
+- `scripts/`：启动、防火墙、开机自启、验证脚本
+- `docs/`：搭建方案与预览图
+- 根目录：`config.yaml`、`requirements.txt`、`README.md`、`.env.example`、`.gitignore`
+
+### 刻意不入库（`.gitignore` 里）
+| 路径 | 原因 | 体积 |
+| --- | --- | --- |
+| `runtime/` | 自带的 Python 3.12 运行环境，2 万个文件 | 762 MB |
+| `data/` | 任务产物（merged.3mf / gcode / 缩略图）、模型库原件、makerworld 浏览器缓存 | 217 MB |
+| `logs/` | 运行日志 | — |
+| `.env` | 打印机访问码、makerworld token | — |
+| `*.bak*` | 开发时手改前的备份 | — |
+
+`data/library/` 里的模型原件是用户的真实件，很重要但体积大、且是二进制，
+建议单独用网盘/U 盘备份，不要塞进 git。
+
+### 换机器或重装后怎么恢复
+1. `git clone` 这个仓库
+2. 准备 Python：把旧的 `runtime\python312` 整个复制过来，或用系统 Python 3.12
+   执行 `pip install -r requirements.txt`
+3. `copy .env.example .env`，填 `PRINTER_ACCESS_CODE`、`APP_TOKEN`（不填就只切不传）
+4. `data/` 按需从旧机搬：`jobs/` 可以丢，`library/` 是模型库原件必须搬
+5. `powershell -File scripts\start.ps1` 起服务，浏览器开 `http://127.0.0.1:8848`
+
+### 日常提交
+```powershell
+cd E:\p1s-plate-hub
+git status                 # 先看一眼，确认 data/ 没被 add 进来
+git add -A
+git commit -m "feat: 说明这次改了什么"
+```
