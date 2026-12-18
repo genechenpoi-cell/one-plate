@@ -20,7 +20,7 @@
 | **3D 预览** | 完成 | WebGL 实时渲染，可拖拽旋转、捏合缩放，地面 10mm 网格当比例尺 |
 | **尺寸数据** | 完成 | 每件 宽×深×高（mm）+ 实体体积（cm³），卡片和 3D 视图下都列 |
 | 上传 SD 卡 | **完成** | 2026-12-17 19:48 实测：3.81MB / 26.6 秒，SIZE 大小校验一致 |
-| 开机自启 | 完成 | 登录后由启动文件夹 `p1s-plate-hub.vbs` 静默拉起 |
+| 开机自启 | 完成 | 登录后由启动文件夹 `one-plate.vbs` 静默拉起 |
 | 防火墙 8848 | **待办** | 非管理员 `Access denied`，需右键「以管理员身份运行」`scripts\add_firewall_rule.ps1` |
 
 链路已全通：摆盘（2 件 / 占用 20%）→ 切片（1h47m / 65.9g，PLA 21.75 米）→ 上传 SD 卡（3809525 字节）。
@@ -58,12 +58,12 @@ SD 卡上现成的成品：`p1s_1217_1947_2pc_108m_66g.gcode.3mf`。剩下两件
 ## 启动
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File E:\p1s-plate-hub\scripts\start.ps1
+powershell -ExecutionPolicy Bypass -File E:\one-plate\scripts\start.ps1
 ```
 启动后手机（同一 WiFi）打开 `http://192.168.1.101:8848`。
 
 登录自启已装好（下次登录自动后台跑）；取消就删掉：
-`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\p1s-plate-hub.vbs`
+`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\one-plate.vbs`
 
 ---
 
@@ -201,7 +201,7 @@ H5 ① 卡片下方新增「上传并打印」：选一个或多个 `.3mf`，提
   （`Preset was not found in the loaded bundle` / `not an instantiated preset in its vendor manifest`），
   命令行也没有 bed-type 参数。所以只能把覆盖后的工艺写成它自己 bundle 里的 Custom 预设。
 - 实现（`app/slicer.py`）：`ensure_custom_process()` 把 BBL 的 inherits 链展开成扁平配置、
-  套上 `presets.yaml` 的 `overrides`，写到 `resources/profiles/Custom/process/p1s-plate-hub <preset>.json`，
+  套上 `presets.yaml` 的 `overrides`，写到 `resources/profiles/Custom/process/one-plate <preset>.json`，
   并在 `Custom.json` 的 process_list 里注册；每次切片前校验，Orca 升级冲掉会自动重建。
 - 覆盖参数（PLA 两档）：`curr_bed_type=Textured PEI Plate`（35→55°C）、`initial_layer_speed=30`、
   `first_layer_flow_ratio=1.03`；PETG 只改床型。
@@ -221,7 +221,7 @@ H5 ① 卡片下方新增「上传并打印」：选一个或多个 `.3mf`，提
 ### 按件多色（AMS）
 - 选件页每行右侧 4 个色块 = AMS 槽 1~4；槽位颜色在「高级参数 / AMS 颜色」里改。
 - 摆盘后把槽位写进 `Metadata/model_settings.config` 的 `object/extruder`。
-- 切片时按用到的最大槽位生成 N 份扁平耗材预设（`p1s-plate-hub filN XXXXXX`），
+- 切片时按用到的最大槽位生成 N 份扁平耗材预设（`one-plate filN XXXXXX`），
   `--load-filaments` 用**分号**串起来；逗号会被当成文件名的一部分。
 - 耗材预设必须先扁平化（去掉 inherits），否则报 `Vendor bundle contains invalid presets`。
 - 实测 2 件双色：`project_settings.filament_colour` 两色、`slice_info` 两个 filament、gcode 里有 T0/T1。
@@ -424,7 +424,7 @@ H5 ① 卡片下方新增「上传并打印」：选一个或多个 `.3mf`，提
 
 ### 日常提交
 ```powershell
-cd E:\p1s-plate-hub
+cd E:\one-plate
 git status                 # 先看一眼，确认 data/ 没被 add 进来
 git add -A
 git commit -m "feat: 说明这次改了什么"

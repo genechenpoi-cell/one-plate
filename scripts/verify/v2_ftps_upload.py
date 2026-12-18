@@ -6,7 +6,7 @@ r"""V2：用 Python 通过隐式 FTPS（990）上传文件到 P1S SD 卡，并�
 
 用法：
   python v2_ftps_upload.py --dry-run          # 只连接 + LIST 根目录
-  python v2_ftps_upload.py --file E:\p1s-plate-hub\data\jobs\v1\v1_output.gcode.3mf
+  python v2_ftps_upload.py --file E:\one-plate\data\jobs\v1\v1_output.gcode.3mf
 """
 from __future__ import annotations
 
@@ -164,7 +164,7 @@ def main() -> int:
 
     if not args.code:
         hr("缺少访问码")
-        fail("没读到 PRINTER_ACCESS_CODE。在打印机屏幕：设置 → 网络 → 局域网访问码，填进 E:\\p1s-plate-hub\\.env")
+        fail("没读到 PRINTER_ACCESS_CODE。在打印机屏幕：设置 → 网络 → 局域网访问码，填进 E:\\one-plate\\.env")
         return 2
 
     hr(f"连接 {args.host}:{args.port}")

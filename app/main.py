@@ -1,7 +1,7 @@
 """FastAPI 入口与路由。
 
-启动：E:\\p1s-plate-hub\\runtime\\python312\\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8848
-（在 E:\\p1s-plate-hub 目录下执行）
+启动：E:\\one-plate\\runtime\\python312\\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8848
+（在 E:\\one-plate 目录下执行）
 """
 from __future__ import annotations
 

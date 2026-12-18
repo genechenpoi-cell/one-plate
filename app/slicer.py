@@ -153,7 +153,7 @@ def ensure_custom_filament(exe: Path, slot: int, color: str,
     if not color.startswith("#"):
         color = "#" + color
     hexpart = color.lstrip("#").upper()
-    name = f"p1s-plate-hub fil{slot} {hexpart}"
+    name = f"one-plate fil{slot} {hexpart}"
     full.update({
         "name": name,
         "type": "filament",
@@ -186,7 +186,7 @@ def resolve_preset(exe: Path, preset: dict, profiles_dir: Path,
     overrides = dict(preset.get("overrides") or {})
     overrides.update(extra_overrides or {})
     if overrides:
-        name = f"p1s-plate-hub {preset_key or Path(preset['process']).stem}"
+        name = f"one-plate {preset_key or Path(preset['process']).stem}"
         process = ensure_custom_process(exe, name, preset["machine"],
                                         preset["process"], overrides)
     else:

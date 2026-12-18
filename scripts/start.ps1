@@ -1,7 +1,7 @@
-# 启动 one-plate 服务（前台运行，关掉窗口即停止）
+﻿# 启动 one-plate 服务（前台运行，关掉窗口即停止）
 # 用法：右键"使用 PowerShell 运行"，或在 PowerShell 里执行本文件
 
-$root = 'E:\p1s-plate-hub'
+$root = 'E:\one-plate'
 $py   = Join-Path $root 'runtime\python312\python.exe'
 
 if (-not (Test-Path -LiteralPath $py)) {

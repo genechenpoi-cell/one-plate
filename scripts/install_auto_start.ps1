@@ -1,10 +1,10 @@
-# 注册开机（登录）自启。两种方式，按权限自动选择：
+﻿# 注册开机（登录）自启。两种方式，按权限自动选择：
 #   1) 计划任务（需要管理员，能在无人登录时也跑）
 #   2) 启动文件夹里的 .vbs 静默启动（普通账户即可，登录后运行）
 # 本机实测：方式 1 因权限被拒，脚本会自动回落到方式 2。
 
-$taskName = 'P1S-Plate-Hub'
-$root     = 'E:\p1s-plate-hub'
+$taskName = 'one-plate'
+$root     = 'E:\one-plate'
 $start    = Join-Path $root 'scripts\start.ps1'
 
 if (-not (Test-Path -LiteralPath $start)) {
@@ -32,7 +32,7 @@ if (-not (Test-Path -LiteralPath $startup)) {
     exit 1
 }
 
-$vbsPath = Join-Path $startup 'p1s-plate-hub.vbs'
+$vbsPath = Join-Path $startup 'one-plate.vbs'
 $vbs = @"
 ' one-plate · 一盘搞定 服务——登录后静默启动
 Set sh = CreateObject("WScript.Shell")

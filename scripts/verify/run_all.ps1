@@ -1,4 +1,4 @@
-# 快速开始：按顺序跑验证
+﻿# 快速开始：按顺序跑验证
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

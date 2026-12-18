@@ -4,7 +4,7 @@
 目的：给摆盘做真实模型的 demo 与 3D 预览素材
 """
 import sys, zipfile
-sys.path.insert(0, r"E:\p1s-plate-hub")
+sys.path.insert(0, r"E:\one-plate")
 
 from pathlib import Path
 import numpy as np
@@ -13,7 +13,7 @@ from app.threemf_reader import read_3mf
 from app.threemf_writer import CONTENT_TYPES, RELS, _object_xml
 
 SRC = Path(r"E:\software\OrcaSlicer\resources\handy_models\OrcaSliced.3mf")
-OUT = Path(r"E:\p1s-plate-hub\models")
+OUT = Path(r"E:\one-plate\models")
 OUT.mkdir(parents=True, exist_ok=True)
 
 project = read_3mf(SRC)

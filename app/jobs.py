@@ -497,7 +497,7 @@ def slice_upload_stage(job: dict) -> dict:
         mins = int(round((res.print_time_s or 0) / 60.0))
         grams = int(round(res.filament_g or 0))
         # 文件名带件数/时长/克数，Handy 里一眼能看出这盘是什么规模
-        remote = f"p1s_{stamp}_{pcs}pc_{mins}m_{grams}g"
+        remote = f"plate_{stamp}_{pcs}pc_{mins}m_{grams}g"
         up = upload_to_printer(Path(res.output), settings.printer_host,
                                settings.access_code, remote)
         job["upload"] = {"ok": up.ok, "remote": up.remote, "size": up.size,
