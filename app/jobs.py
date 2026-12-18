@@ -100,13 +100,14 @@ def _job_excludes(job: dict) -> list[tuple[float, float, float, float]]:
     return [tuple(float(v) for v in z) for z in e]  # type: ignore[misc]
 
 
-def create(links: list[str], preset: str) -> dict:
+def create(links: list[str], preset: str, printer_id: str | None = None) -> dict:
     job_id = uuid.uuid4().hex[:10]
     pr = load_presets(settings.profiles_dir).get(preset) or {}
     job = {
         "id": job_id,
         "state": "created",
         "preset": preset,
+        "printer_id": printer_id or settings.default_printer_id,
         "bed": list(pr.get("bed") or settings.bed),
         "excludes": [list(z) for z in (pr["excludes"] if "excludes" in pr else settings.exclude_zones)],
         "links": links,
@@ -497,11 +498,15 @@ def slice_upload_stage(job: dict) -> dict:
             "support": stats,
         }
 
-        if not settings.access_code:
+        from .printers_store import resolve as resolve_printer
+        device = resolve_printer(job.get("printer_id"))
+        access_code = device.get("access_code") or ""
+        printer_host = device.get("host") or settings.printer_host
+        if not access_code:
             job["upload"] = {"ok": False, "error_code": "PRINTER_UNREACHABLE",
                              "message": "没有配置访问码，切片完成但没上传"}
             _set(job, "failed", error_code="PRINTER_UNREACHABLE",
-                 message="切片完成，但 .env 里还没有 PRINTER_ACCESS_CODE，无法上传")
+                 message=f"切片完成，但设备「{device.get('name')}」还没有访问码，无法上传")
             notify(settings.ha_webhook, {
                 "event": "slice_ok_no_upload", "job": job["id"],
                 "file": Path(res.output).name, "print_time": res.print_time_hms,
@@ -515,8 +520,8 @@ def slice_upload_stage(job: dict) -> dict:
         grams = int(round(res.filament_g or 0))
         # 文件名带件数/时长/克数，Handy 里一眼能看出这盘是什么规模
         remote = f"plate_{stamp}_{pcs}pc_{mins}m_{grams}g"
-        up = upload_to_printer(Path(res.output), settings.printer_host,
-                               settings.access_code, remote)
+        up = upload_to_printer(Path(res.output), printer_host,
+                               access_code, remote)
         job["upload"] = {"ok": up.ok, "remote": up.remote, "size": up.size,
                          "error_code": up.error_code, "message": up.message}
 
@@ -609,7 +614,7 @@ def list_history(limit: int = 40) -> list[dict]:
     return items[:limit]
 
 
-def create_from_library(ids: list[str], preset: str) -> dict:
+def create_from_library(ids: list[str], preset: str, printer_id: str | None = None) -> dict:
     """直接在模型库里选好文件建任务，等价于上传后进入选件页。"""
     from . import library as libmod
 
@@ -625,7 +630,7 @@ def create_from_library(ids: list[str], preset: str) -> dict:
     if not items:
         raise ValueError("没有选中任何模型")
 
-    job = create([], preset)
+    job = create([], preset, printer_id)
     job["models"] = [{"ok": False} for _ in items]
     save(job)
     for i, (fid, name, path) in enumerate(items):
@@ -633,7 +638,7 @@ def create_from_library(ids: list[str], preset: str) -> dict:
     return _set(job, "parsed", message="已载入 %d 个模型，可直接选件" % len(items))
 
 
-def reuse_job(job_id: str) -> dict:
+def reuse_job(job_id: str, printer_id: str | None = None) -> dict:
     """用历史任务的文件与选件重建一个新任务，直接回到选件页。"""
     old = load(job_id)
     if old is None:
@@ -646,7 +651,7 @@ def reuse_job(job_id: str) -> dict:
         if not f or not Path(f).exists():
             shown = m.get("display") or Path(f or "").name or "未知文件"
             raise ValueError(f"模型文件已删除：{shown}")
-    job = create([], old.get("preset") or "pla_basic_020")
+    job = create([], old.get("preset") or "pla_basic_020", printer_id)
     job["models"] = [dict(m, ok=True) for m in models]
     job["multicolor"] = bool(old.get("multicolor"))
     job["palette"] = old.get("palette") or {}

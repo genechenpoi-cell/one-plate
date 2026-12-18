@@ -84,6 +84,25 @@ SD 卡文件名里带件数、预计时长、耗材克数，在 Handy 里不看�
 
 ---
 
+## 新增（2026-12-18）：双语 / 机型矩阵 / 局域网发现
+
+**中英切换**：右上角 `EN ⇄ 中文`，默认中文，选择记在 localStorage。实现是 `web/i18n.js`：以中文原文为 key 在运行时整页替换，中文原文缓存在 `__zh` 上，切回中文时原样还原；动态渲染的新节点由 MutationObserver 兜底。
+
+**机型 / 材料 / 质量 / 板型**：`profiles/presets.yaml` 改成矩阵写法（`machines × materials × qualities × plates`），加载时展开成 `<机型>__<材料>__<质量>__<板型>` 的 key。
+
+- 机型：P1S、A1、A1 mini（床尺寸分别 256 / 256 / 180，禁放区只 P1S 有）
+- 材料：PLA Basic、PLA Matte、PETG HF、ABS（A1 mini 没有 ABS 预设，下拉里自动不出现）
+- 质量：0.20mm 标准、0.16mm 精细
+- 板型：纹理 PEI、光滑 PEI、Cool Plate、Engineering Plate、High Temp Plate
+
+任务里会记住自己的床尺寸与禁放区，摆盘、俯视预览、3D 场景都按任务走，不再吃 `config.yaml` 的全局 `bed`。旧 key（`pla_basic_020` 等）在 yaml 的 `aliases` 里做了映射，历史任务还能复用。
+
+**局域网发现 + 多设备**：P1S 固件实测不广播 SSDP（1990）也不广播 mDNS（`_bambu._tcp`），所以按 990 端口硬扫当前网段，TLS 握手读首行 `220 BBL-Pxxx FTP Server` 认机器，254 个地址约 2 秒出结果。页面上点「设备」→「扫描局域网打印机」，点「用它」把 IP 填进表单，补上访问码保存即可。
+
+- 设备清单存 `data/printers.json`（不入库），只有 `id / name / model / host`
+- 访问码只在 `.env`：第 1 台用 `PRINTER_ACCESS_CODE`，其余用 `PRINTER_ACCESS_CODE_<ID大写>`（非字母数字换成 `_`）
+- 每个任务绑定自己的设备（`printer_id`），切片后传到对应那台的 SD 卡
+
 ## 配置
 
 - `config.yaml`：盘面 256³、间距 8mm、边距 8mm、切片器路径（仓库里只放 `config.example.yaml`）

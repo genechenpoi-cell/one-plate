@@ -23,6 +23,9 @@ Downloading parts one at a time usually means one plate per part: wasted bed spa
 - **Per-object support switch** — off means definitively no support (explicit `enable_support=0`); on forces the object's support on at a 60° threshold and reports how many support lines the slice actually produced.
 - **3D preview** — WebGL plate view with drag/pinch/scroll, plus a per-object rotatable mini viewer inside the detail sheet.
 - **Slice + push** — OrcaSlicer CLI with flattened process/filament presets (including multi-color AMS slots), then implicit-FTPS upload to the Bambu SD card with size verification.
+- **Chinese / English UI** — one-toggle language switch, top-right; Chinese by default.
+- **Machine × material × quality × plate matrix** — P1S / A1 / A1 mini × PLA Basic / PLA Matte / PETG HF / ABS × 0.20 / 0.16 mm × Textured PEI / Smooth PEI / Cool / Engineering / High Temp plate. Bed size and forbidden zones follow the chosen machine, so an A1 mini job is laid out on 180 × 180.
+- **LAN printer discovery & multiple devices** — scan the subnet on port 990 and read the `220 BBL-...` banner (P1S firmware broadcasts neither SSDP nor mDNS), add devices from the UI, and pick one per job. Access codes stay in `.env`.
 - **Phone-first UI** — a single-page H5 that works on iOS Safari; no app, no account.
 - **Model library & history** — every upload is kept locally for later reuse; finished plates stay in history.
 
@@ -73,12 +76,14 @@ Open `http://127.0.0.1:8848` on the PC, or `http://<pc-lan-ip>:8848` from a phon
 | `slicer.profiles_dir` | Profile folder (`profiles/` by default) |
 | `server.bind_host` / `bind_port` | HTTP bind |
 | `jobs.work_dir` / `keep_days` | Job storage and retention |
+| `printers` (optional) | List of `{id, name, model, host}`. Devices added from the UI are stored in `data/printers.json` and take precedence; with neither, the single `printer` block is used as one device. |
 
 `.env` (ignored by git):
 
 | Variable | Meaning |
 | --- | --- |
-| `PRINTER_ACCESS_CODE` | LAN access code from the printer screen |
+| `PRINTER_ACCESS_CODE` | LAN access code of the first device |
+| `PRINTER_ACCESS_CODE_<ID>` | Access code of the 2nd, 3rd… device (`ID` uppercased, non-alphanumeric → `_`), e.g. `PRINTER_ACCESS_CODE_A1_TEST` |
 | `PRINTER_HOST`, `SLICER_EXE` | Optional overrides for the two machine-specific config values |
 | `MAKERWORLD_TOKEN` / `MAKERWORLD_COOKIE` | Optional, for MakerWorld link import |
 | `APP_TOKEN` | Optional, enables token auth on the API |
@@ -103,8 +108,10 @@ Open `http://127.0.0.1:8848` on the PC, or `http://<pc-lan-ip>:8848` from a phon
 
 ## Known limitations
 
-- Bambu FTPS only (implicit TLS, `bblp` user). Other printers are not supported.
-- `profiles/` ships a P1S 0.4 mm setup. Other machines need their machine profile plus `bed.size` and `printer.series` changes.
+- Bambu FTPS only (implicit TLS, `bblp` user). Other brands are not supported.
+- Machines are limited to what `profiles/presets.yaml` declares (P1S, A1, A1 mini). Only the P1S has been verified on hardware; A1 / A1 mini are verified to slice, not to print.
+- Printer discovery is a TCP scan of port 990 plus a TLS banner check; a printer on another subnet, or with 990 firewalled, will not be found.
+- Devices added from the UI live in `data/printers.json`, which is untracked — back it up with the rest of `data/`.
 - MakerWorld link scraping is best-effort and can break when the site changes; manual 3MF upload always works.
 - Support grading is a geometric heuristic, not a slicer simulation — it tells you where to look, it does not replace a sliced preview.
 - Files are stored under `data/`, which is intentionally untracked; back it up separately.

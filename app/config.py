@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -49,6 +50,8 @@ class Settings:
     makerworld_cookie: str = ""
     ha_webhook: str = ""
     app_token: str = ""
+    printers: list[dict] = field(default_factory=list)
+    default_printer_id: str = "default"
 
     def bed_tuple(self) -> tuple[float, float, float]:
         return self.bed
@@ -105,6 +108,45 @@ def load_settings(config_path: Path | None = None) -> Settings:
         s.slicer_exe = Path(env["SLICER_EXE"])
 
     s.access_code = env.get("PRINTER_ACCESS_CODE", "")
+
+    # --- 多设备 ---
+    # 优先级：data/printers.json（页面上加的设备）> config.yaml 的 printers 段 > printer 单设备段。
+    # 访问码永远只在 .env 里：第 1 台用 PRINTER_ACCESS_CODE，
+    # 其余用 PRINTER_ACCESS_CODE_<ID 大写，非字母数字换成下划线>。
+    devices: list[dict] = []
+    store = ROOT / "data" / "printers.json"
+    if store.exists():
+        try:
+            devices = json.loads(store.read_text(encoding="utf-8")).get("printers") or []
+        except Exception:  # noqa: BLE001
+            devices = []
+    if not devices:
+        devices = list(raw.get("printers") or [])
+    if not devices:
+        devices = [{
+            "id": "default",
+            "name": str(pr.get("name") or "P1S"),
+            "model": str(pr.get("series") or "P1S"),
+            "host": s.printer_host,
+        }]
+
+    out_devices: list[dict] = []
+    for i, d in enumerate(devices):
+        pid = str(d.get("id") or f"printer{i + 1}")
+        env_key = "PRINTER_ACCESS_CODE_" + re.sub(r"[^A-Za-z0-9]", "_", pid).upper()
+        code = env.get(env_key, "")
+        if not code and i == 0:
+            code = env.get("PRINTER_ACCESS_CODE", "")
+        out_devices.append({
+            "id": pid,
+            "name": str(d.get("name") or d.get("model") or pid),
+            "model": str(d.get("model") or "P1S"),
+            "host": str(d.get("host") or s.printer_host),
+            "access_code": code,
+        })
+    s.printers = out_devices
+    s.default_printer_id = str(raw.get("default_printer") or out_devices[0]["id"])
+
     s.makerworld_token = env.get("MAKERWORLD_TOKEN", "")
     s.makerworld_cookie = env.get("MAKERWORLD_COOKIE", "") or s.makerworld_token
     s.ha_webhook = env.get("HA_WEBHOOK_URL", "")

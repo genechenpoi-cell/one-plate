@@ -198,6 +198,23 @@
   .pcell{display:flex;align-items:center;gap:8px}
   .pcell span{color:#8fa3bd;font-size:13px;white-space:nowrap}
   .pcell select{flex:1;min-width:0}
+  .devbar{display:flex;gap:8px;margin-top:10px;align-items:center}
+  .devbar select{flex:1;min-width:0}
+  .mini{background:#22303f;color:#cfdbe8;border:1px solid #2a3644;border-radius:8px;
+    padding:6px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .mini:disabled{opacity:.6}
+  .devsheet{position:fixed;left:0;right:0;bottom:0;z-index:75;background:#0f1620;
+    border-top:1px solid #263243;border-radius:16px 16px 0 0;padding:14px 14px 24px;
+    max-height:80vh;overflow:auto}
+  .devsheet.hidden{display:none}
+  .sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .devlist{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+  .devc{border:1px solid #263243;border-radius:10px;padding:10px}
+  .devc .t{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .devc .s{color:#8fa3bd;font-size:12px;margin-top:4px;line-height:1.5}
+  .devc .ok{color:#4cd07d}
+  .devc .bad{color:#ff7b7b}
+  .devform{display:flex;flex-direction:column;gap:8px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -209,6 +226,10 @@
   <div class="row">
     <span class="pill"><span class="dot" id="dotSrv"></span><span id="txtSrv">服务…</span></span>
     <span class="pill"><span class="dot" id="dotPtr"></span><span id="txtPtr">打印机…</span></span>
+  </div>
+  <div class="devbar">
+    <select id="printerSel" title="选择打印机"></select>
+    <button class="mini" id="btnDev">设备</button>
   </div>
 </div>
 
@@ -321,6 +342,27 @@
 
 <div id="overlay" class="hidden"></div>
 
+<div id="devSheet" class="devsheet hidden">
+  <div class="sheethead">
+    <b>打印机设备</b>
+    <button class="mini" id="devClose">关闭</button>
+  </div>
+  <div id="devList" class="devlist"></div>
+  <div class="devform">
+    <input id="devName" placeholder="名称（可空，比如 书房 P1S）">
+    <input id="devHost" placeholder="IP，比如 192.168.1.100" inputmode="decimal" autocomplete="off">
+    <select id="devModel">
+      <option value="P1S">P1S</option>
+      <option value="A1">A1</option>
+      <option value="A1 mini">A1 mini</option>
+    </select>
+    <input id="devCode" placeholder="访问码（8 位，可空）" autocomplete="off">
+    <button class="btn" id="devSave">保存设备</button>
+  </div>
+  <button class="btn ghost" id="btnScan">扫描局域网打印机</button>
+  <div id="scanList" class="devlist" style="margin-top:10px"></div>
+</div>
+
 <div class="card hidden" id="step4">
   <h2>④ 导出进度</h2>
   <div id="progress"></div>
@@ -359,6 +401,95 @@ async function health(){
     $('#dotSrv').className = 'dot off'; $('#txtSrv').textContent = '服务离线';
   }
 }
+
+let PRINTERS = [];
+function printerId(){
+  const sel = $('#printerSel');
+  return sel && sel.value ? sel.value : '';
+}
+function renderDevList(){
+  const box = $('#devList');
+  if (!box) return;
+  box.innerHTML = PRINTERS.map(p => `<div class="devc">
+      <div class="t"><b>${p.name}</b>
+        <span class="${p.reachable ? 'ok' : 'bad'}">${p.reachable ? '在线' : '离线'}</span></div>
+      <div class="s">${p.model} · ${p.host} · ${p.has_code ? '已配访问码' : '缺访问码'}</div>
+    </div>`).join('') || '<div class="hint">还没有设备</div>';
+}
+async function loadPrinters(){
+  try {
+    const d = await api('/api/printers');
+    PRINTERS = d.printers || [];
+    const sel = $('#printerSel');
+    if (sel) {
+      const cur = sel.value || localStorage.getItem('oneplate_printer') || '';
+      sel.innerHTML = PRINTERS.map(p =>
+        `<option value="${p.id}">${p.name} · ${p.host}${p.reachable ? '' : '（离线）'}` +
+        `${p.has_code ? '' : '（缺访问码）'}</option>`).join('');
+      if (PRINTERS.some(p => p.id === cur)) sel.value = cur;
+      else if (PRINTERS.length) sel.value = PRINTERS[0].id;
+      sel.onchange = () => {
+        try { localStorage.setItem('oneplate_printer', sel.value); } catch(e){}
+      };
+    }
+    renderDevList();
+  } catch(e){ console.warn(e); }
+}
+function openDevSheet(){
+  $('#devSheet').classList.remove('hidden');
+  loadPrinters();
+}
+function closeDevSheet(){ $('#devSheet').classList.add('hidden'); }
+async function scanPrinters(){
+  const btn = $('#btnScan');
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = '扫描中…';
+  try {
+    const d = await api('/api/printers/discover', {method: 'POST', body: JSON.stringify({})});
+    const box = $('#scanList');
+    box.innerHTML = (d.found || []).map(f => `<div class="devc">
+        <div class="t"><b>${f.host}</b><span class="s">${f.banner}</span></div>
+        <div class="s">${f.model_code ? '机型代号 ' + f.model_code + ' · ' : ''}${f.configured ? '已在列表里' : '新设备'}</div>
+        <button class="mini" data-add="${f.host}">用它</button>
+      </div>`).join('') || '<div class="hint">这个网段没扫到拓竹设备</div>';
+    box.querySelectorAll('[data-add]').forEach(b => {
+      b.onclick = () => {
+        $('#devHost').value = b.dataset.add;
+        $('#devHost').focus();
+      };
+    });
+  } catch(e) {
+    alert('扫描失败：' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+async function saveDevice(){
+  const host = $('#devHost').value.trim();
+  if (!host) { alert('先填 IP'); return; }
+  const btn = $('#devSave');
+  btn.disabled = true;
+  try {
+    await api('/api/printers', {method: 'POST', body: JSON.stringify({
+      name: $('#devName').value.trim(),
+      model: $('#devModel').value,
+      host: host,
+      access_code: $('#devCode').value.trim(),
+    })});
+    $('#devName').value = ''; $('#devHost').value = ''; $('#devCode').value = '';
+    await loadPrinters();
+    renderDevList();
+  } catch(e) {
+    alert('保存失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+if ($('#btnDev')) $('#btnDev').onclick = openDevSheet;
+if ($('#devClose')) $('#devClose').onclick = closeDevSheet;
+if ($('#btnScan')) $('#btnScan').onclick = scanPrinters;
+if ($('#devSave')) $('#devSave').onclick = saveDevice;
+if ($('#devSheet')) $('#devSheet').onclick = ev => { if (ev.target.id === 'devSheet') closeDevSheet(); };
 
 let PMETA = null;
 function presetKey(){
@@ -557,7 +688,7 @@ async function doLibraryPrint(){
   try {
     const d = await api('/api/jobs/from-library', {
       method: 'POST',
-      body: JSON.stringify({ids: ids, preset: presetKey()})
+      body: JSON.stringify({ids: ids, preset: presetKey(), printer_id: printerId()})
     });
     state.jobId = d.job.id;
     const full = await api('/api/jobs/' + d.job.id);
@@ -656,7 +787,7 @@ async function doReuse(id){
   const ov = $('#overlay');
   if (ov) ov.classList.add('hidden');
   try {
-    const d = await api('/api/jobs/' + id + '/reuse', {method: 'POST'});
+    const d = await api('/api/jobs/' + id + '/reuse?printer_id=' + encodeURIComponent(printerId()), {method: 'POST'});
     state.jobId = d.job.id;
     state.job = await api('/api/jobs/' + d.job.id);
     renderModels(state.job);
@@ -732,7 +863,7 @@ $('#btnUpload').onclick = async () => {
   const fd = new FormData();
   for (const f of fl) fd.append('files', f, f.name);
   try {
-    const job = await api('/api/jobs/upload?preset=' + encodeURIComponent(presetKey()) + '&auto=false',
+    const job = await api('/api/jobs/upload?preset=' + encodeURIComponent(presetKey()) + '&printer_id=' + encodeURIComponent(printerId()) + '&auto=false',
                           {method: 'POST', body: fd});
     state.jobId = job.id;
     const full = await api('/api/jobs/' + job.id);
@@ -1999,7 +2130,7 @@ function renderProgress(r){
   $('#progress').innerHTML = html;
 }
 
-health(); loadPresets(); renderPalette(); loadLibrary(); loadHistory(); setInterval(health, 30000);
+health(); loadPrinters(); loadPresets(); renderPalette(); loadLibrary(); loadHistory(); setInterval(health, 30000);
 </script>
 
 <div class="sheet hidden" id="objSheet">

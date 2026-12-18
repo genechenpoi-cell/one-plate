@@ -12,7 +12,9 @@ from fastapi import Body, FastAPI, File, Header, HTTPException, Query, UploadFil
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import discovery
 from . import jobs as jobmod
+from . import printers_store
 from . import library as libmod
 from .config import settings
 from .printer_ftps import check_printer
@@ -48,6 +50,74 @@ def health() -> dict:
         "slicer": {"exe": str(settings.slicer_exe), "exists": settings.slicer_exe.exists()},
         "access_code_configured": bool(settings.access_code),
     }
+
+
+# ---------------------------------------------------------------- 多设备
+
+@app.get("/api/printers")
+def printers_list(x_app_token: str | None = Header(default=None),
+                  t: str | None = Query(default=None)) -> dict:
+    """已配置的设备 + 990 端口在线状态（并发探活，2 秒超时）。"""
+    _auth(x_app_token, t)
+    items = [dict(d) for d in (settings.printers or [])]
+    from concurrent.futures import ThreadPoolExecutor
+    from .printer_ftps import check_printer
+
+    def _probe(d: dict) -> dict:
+        ok, msg = check_printer(d.get("host") or "", "", settings.printer_ftps_port)
+        return {"reachable": ok, "message": msg}
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        probes = list(ex.map(_probe, items))
+    for d, pr_info in zip(items, probes):
+        d.update({"reachable": pr_info["reachable"], "reach_msg": pr_info["message"]})
+        d["has_code"] = bool(d.get("access_code"))
+        d.pop("access_code", None)
+    return {"printers": items, "default": settings.default_printer_id}
+
+
+@app.post("/api/printers/discover")
+def printers_discover(payload: dict = Body(default={}),
+                      x_app_token: str | None = Header(default=None),
+                      t: str | None = Query(default=None)) -> dict:
+    """扫当前网段的 990 端口，返回所有 banner 带 BBL 的设备。"""
+    _auth(x_app_token, t)
+    hint = str(payload.get("subnet") or "")
+    if not hint:
+        known = [d.get("host") for d in (settings.printers or []) if d.get("host")]
+        hint = known[0] if known else ""
+    subnet = discovery.detect_subnet(hint)
+    found = discovery.scan(subnet)
+    have = {d.get("host") for d in (settings.printers or [])}
+    for f in found:
+        f["configured"] = f["host"] in have
+    return {"subnet": subnet, "found": found}
+
+
+@app.post("/api/printers")
+def printers_upsert(payload: dict = Body(...),
+                    x_app_token: str | None = Header(default=None),
+                    t: str | None = Query(default=None)) -> dict:
+    """新增 / 更新一台设备；访问码写进 .env，不进清单。"""
+    _auth(x_app_token, t)
+    host = str(payload.get("host") or "").strip()
+    if not host:
+        raise HTTPException(status_code=400, detail="host 不能为空")
+    pid = str(payload.get("id") or "") or None
+    if pid == "default":
+        pid = None
+    try:
+        dev = printers_store.upsert(
+            name=str(payload.get("name") or ""),
+            model=str(payload.get("model") or "P1S"),
+            host=host, pid=pid,
+            access_code=str(payload.get("access_code") or ""),
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    public = {k: v for k, v in dev.items() if k != "access_code"}
+    public["has_code"] = bool(dev.get("access_code"))
+    return {"ok": True, "printer": public}
 
 
 @app.get("/api/presets")
@@ -105,6 +175,7 @@ def get_job(job_id: str, x_app_token: str | None = Header(default=None),
 @app.post("/api/jobs/upload")
 def upload_job(files: list[UploadFile] = File(...),
                preset: str = Query(default="pla_basic_020"),
+               printer_id: str | None = Query(default=None),
                auto: bool = Query(default=True),
                x_app_token: str | None = Header(default=None),
                t: str | None = Query(default=None)) -> dict:
@@ -112,7 +183,7 @@ def upload_job(files: list[UploadFile] = File(...),
     _auth(x_app_token, t)
     if not files:
         raise HTTPException(status_code=400, detail="没有文件")
-    job = jobmod.create([], preset)
+    job = jobmod.create([], preset, printer_id)
     job["models"] = [{"link": "", "ok": False} for _ in files]
     job["auto_chain"] = bool(auto)
     jobmod.save(job)
@@ -610,8 +681,9 @@ def from_library(payload: dict = Body(...),
     if len(ids) > 8:
         raise HTTPException(status_code=400, detail="一次最多选 8 个模型文件")
     preset = str(payload.get("preset") or "pla_basic_020")
+    printer_id = str(payload.get("printer_id") or "") or None
     try:
-        job = jobmod.create_from_library(ids, preset)
+        job = jobmod.create_from_library(ids, preset, printer_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return {"ok": True, "job": job}
@@ -626,11 +698,12 @@ def history_list(limit: int = Query(default=40, ge=1, le=200),
 
 
 @app.post("/api/jobs/{job_id}/reuse")
-def reuse_history(job_id: str, x_app_token: str | None = Header(default=None),
+def reuse_history(job_id: str, printer_id: str | None = Query(default=None),
+                  x_app_token: str | None = Header(default=None),
                   t: str | None = Query(default=None)) -> dict:
     _auth(x_app_token, t)
     try:
-        job = jobmod.reuse_job(job_id)
+        job = jobmod.reuse_job(job_id, printer_id)
     except KeyError:
         raise HTTPException(status_code=404, detail="历史任务不存在")
     except ValueError as e:
