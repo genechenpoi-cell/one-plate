@@ -19,7 +19,7 @@ from .printer_ftps import check_printer
 from .scene import build_scene
 from .slicer import load_presets
 
-app = FastAPI(title="p1s-plate-hub", version="0.1.0")
+app = FastAPI(title="one-plate", version="0.1.0")
 
 
 # ---------------------------------------------------------------- 鉴权

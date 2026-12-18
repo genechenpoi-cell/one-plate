@@ -11,6 +11,8 @@
 # ---------------- 本地敏感配置 ----------------
 # 打印机访问码、makerworld token 都在这里
 .env
+# 自己机器的 IP / OrcaSlicer 路径；仓库里只留 config.example.yaml
+/config.yaml
 
 # ---------------- Python ----------------
 __pycache__/

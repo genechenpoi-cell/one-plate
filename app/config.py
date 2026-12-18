@@ -26,7 +26,7 @@ def _env(path: Path) -> dict[str, str]:
 class Settings:
     root: Path = ROOT
     base_url: str = "https://makerworld.com.cn"
-    printer_host: str = "192.168.1.100"
+    printer_host: str = "192.168.1.100"  # 示例值，实际请用 config.yaml / .env 覆盖
     printer_ftps_port: int = 990
     bed: tuple[float, float, float] = (256.0, 256.0, 256.0)
     exclude_zones: list[tuple[float, float, float, float]] = field(
@@ -36,7 +36,7 @@ class Settings:
     allow_rotate: bool = True
     margin_mm: float = 8.0
     center: bool = True
-    slicer_exe: Path = Path(r"E:\software\OrcaSlicer\orca-slicer.exe")
+    slicer_exe: Path = Path(r"C:\Program Files\OrcaSlicer\orca-slicer.exe")  # 示例值，实际请用 config.yaml / .env 覆盖
     slicer_timeout_s: int = 600
     bind_host: str = "0.0.0.0"
     bind_port: int = 8848
@@ -98,6 +98,11 @@ def load_settings(config_path: Path | None = None) -> Settings:
     jb = raw.get("jobs") or {}
     s.jobs_dir = ROOT / jb.get("work_dir", "data/jobs")
     s.keep_days = int(jb.get("keep_days", s.keep_days))
+
+    # --- 环境变量覆盖（开源部署时不必改 config.yaml）---
+    s.printer_host = env.get("PRINTER_HOST", s.printer_host)
+    if env.get("SLICER_EXE"):
+        s.slicer_exe = Path(env["SLICER_EXE"])
 
     s.access_code = env.get("PRINTER_ACCESS_CODE", "")
     s.makerworld_token = env.get("MAKERWORLD_TOKEN", "")

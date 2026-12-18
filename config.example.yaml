@@ -1,0 +1,40 @@
+# one-plate 配置示例
+# 复制为 config.yaml 后按自己的机器改；config.yaml 不要提交到 Git（已在 .gitignore）
+# 也可以用 .env 里的 PRINTER_HOST / SLICER_EXE 覆盖本文件里的两处关键路径
+
+makerworld:
+  base_url: https://makerworld.com.cn   # 国际站请改 https://makerworld.com
+  request_interval_s: 5                 # 两次请求之间的最小间隔，降低风控概率
+
+printer:
+  name: P1S
+  host: 192.168.1.100                   # 改成你的打印机局域网 IP（或写入 .env 的 PRINTER_HOST）
+  ftps_port: 990                        # Bambu 系打印机 FTPS 端口
+  ftps_user: bblp
+  series: P1S                           # 用于校验切片产物机型
+
+bed:
+  size: [256, 256, 256]                 # mm，P1S 面板；A1 系请改 [256, 256, 256] 之外的对应尺寸
+  plate_type: textured_pei
+  # 禁放区（左前角 18x28）：切刀/擦嘴机构所在位置，模型压上去会撞刀
+  exclude_zones:
+    - [0, 0, 18, 28]
+
+arrange:
+  spacing_mm: 8                         # 件间距；6 太挤，格栅板翘边会互相顶
+  allow_rotate: true
+  margin_mm: 8                          # 四边留白(mm)；想更靠中间可调 12~15
+  center: true                          # 摆完把整组尽量挪到盘中心
+
+slicer:
+  exe: C:\Program Files\OrcaSlicer\orca-slicer.exe   # 改成你的 OrcaSlicer 路径（或写入 .env 的 SLICER_EXE）
+  timeout_s: 600
+  profiles_dir: profiles
+
+server:
+  bind_host: 0.0.0.0
+  bind_port: 8848
+
+jobs:
+  work_dir: data/jobs
+  keep_days: 7

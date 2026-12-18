@@ -1,4 +1,6 @@
-# p1s-plate-hub
+# one-plate
+
+> 把多个 3MF/STL 凑成一盘：自动摆位、自动判支撑、手机上一键切片并推到 SD 卡。
 
 在 iPhone 上贴多个 MakerWorld 链接 → 自动下载、摆盘、切片 → 上传到 P1S 的 SD 卡 → 在 Handy 里点开始。
 
