@@ -1,40 +1,99 @@
-# 预设清单：路径相对 OrcaSlicer 的 resources\profiles
+# 预设矩阵：路径相对 OrcaSlicer 的 resources\profiles
 # 实测 Orca 2.5 的 --load-settings 只认它自己 bundle 内的路径，所以这里存相对路径，
 # 由 app.slicer 拼成绝对路径后传命令行。
-presets:
-  pla_basic_020:
-    label: "PLA Basic · 0.20mm 标准"
-    machine: "BBL/machine/Bambu Lab P1S 0.4 nozzle.json"
-    process: "BBL/process/0.20mm Standard @BBL X1C.json"
-    filament: "BBL/filament/Bambu PLA Basic @BBL P1S 0.4 nozzle.json"
-    material: PLA
-    nozzle: 0.4
-    layer_height: 0.20
-    overrides:
-      curr_bed_type: "Textured PEI Plate"      # 低温板 35C -> 纹理 PEI 55C
-      initial_layer_speed: ["30", "30"]        # 首层 50 -> 30 mm/s
-      first_layer_flow_ratio: ["1.03", "1.03"] # 首层流量 +3%
+#
+# 机型 × 材料 × 质量 × 板型 会在加载时展开成组合（app.slicer.load_presets），
+# key 形式：<机型>__<材料>__<质量>__<板型>，例如 P1S__pla_basic__q020__textured_pei。
+# 新增机型：在 machines 下照葫芦画瓢加一段，filaments 里写该机型真实存在的预设文件名。
 
-  pla_basic_016:
-    label: "PLA Basic · 0.16mm 精细"
+machines:
+  P1S:
+    label: "P1S"
     machine: "BBL/machine/Bambu Lab P1S 0.4 nozzle.json"
-    process: "BBL/process/0.16mm Optimal @BBL X1C.json"
-    filament: "BBL/filament/Bambu PLA Basic @BBL P1S 0.4 nozzle.json"
-    material: PLA
-    nozzle: 0.4
-    layer_height: 0.16
-    overrides:
-      curr_bed_type: "Textured PEI Plate"      # 低温板 35C -> 纹理 PEI 55C
-      initial_layer_speed: ["30", "30"]        # 首层 50 -> 30 mm/s
-      first_layer_flow_ratio: ["1.03", "1.03"] # 首层流量 +3%
+    bed: [256, 256, 256]
+    excludes: [[0, 0, 18, 28]]      # 左前缘禁放区（擦嘴/切刀位置）
+    processes:
+      q020: "BBL/process/0.20mm Standard @BBL X1C.json"
+      q016: "BBL/process/0.16mm Optimal @BBL X1C.json"
+    filaments:
+      pla_basic: "BBL/filament/Bambu PLA Basic @BBL P1S 0.4 nozzle.json"
+      pla_matte: "BBL/filament/Bambu PLA Matte @BBL P1S 0.4 nozzle.json"
+      petg_hf:   "BBL/filament/Bambu PETG HF @BBL P1S 0.4 nozzle.json"
+      abs:       "BBL/filament/Bambu ABS @BBL P1S 0.4 nozzle.json"
 
-  petg_hf_020:
-    label: "PETG HF · 0.20mm 标准"
-    machine: "BBL/machine/Bambu Lab P1S 0.4 nozzle.json"
-    process: "BBL/process/0.20mm Standard @BBL X1C.json"
-    filament: "BBL/filament/Bambu PETG HF @BBL P1S 0.4 nozzle.json"
+  A1:
+    label: "A1"
+    machine: "BBL/machine/Bambu Lab A1 0.4 nozzle.json"
+    bed: [256, 256, 256]
+    excludes: []
+    processes:
+      q020: "BBL/process/0.20mm Standard @BBL A1.json"
+      q016: "BBL/process/0.16mm Optimal @BBL A1.json"
+    filaments:
+      pla_basic: "BBL/filament/Bambu PLA Basic @BBL A1.json"
+      pla_matte: "BBL/filament/Bambu PLA Matte @BBL A1.json"
+      petg_hf:   "BBL/filament/Bambu PETG HF @BBL A1.json"
+      abs:       "BBL/filament/Bambu ABS @BBL A1.json"
+
+  A1M:
+    label: "A1 mini"
+    machine: "BBL/machine/Bambu Lab A1 mini 0.4 nozzle.json"
+    bed: [180, 180, 180]
+    excludes: []
+    processes:
+      q020: "BBL/process/0.20mm Standard @BBL A1M.json"
+      q016: "BBL/process/0.16mm Optimal @BBL A1M.json"
+    filaments:
+      pla_basic: "BBL/filament/Bambu PLA Basic @BBL A1M.json"
+      pla_matte: "BBL/filament/Bambu PLA Matte @BBL A1M.json"
+      petg_hf:   "BBL/filament/Bambu PETG HF @BBL A1M.json"
+
+materials:
+  pla_basic:
+    label: "PLA Basic"
+    material: PLA
+  pla_matte:
+    label: "PLA Matte"
+    material: PLA
+  petg_hf:
+    label: "PETG HF"
     material: PETG
-    nozzle: 0.4
+  abs:
+    label: "ABS"
+    material: ABS
+
+qualities:
+  q020:
+    label: "0.20mm 标准"
     layer_height: 0.20
-    overrides:
-      curr_bed_type: "Textured PEI Plate"
+  q016:
+    label: "0.16mm 精细"
+    layer_height: 0.16
+
+plates:
+  textured_pei:
+    label: "纹理 PEI"
+    value: "Textured PEI Plate"
+  smooth_pei:
+    label: "光滑 PEI"
+    value: "Smooth PEI Plate"
+  cool_plate:
+    label: "Cool Plate"
+    value: "Cool Plate"
+  engineering:
+    label: "Engineering Plate"
+    value: "Engineering Plate"
+  high_temp:
+    label: "High Temp Plate"
+    value: "High Temp Plate"
+
+# 所有组合共用的工艺微调（P1S 实测：首层 50 -> 30 mm/s，流量 +3%）
+base_overrides:
+  initial_layer_speed: ["30", "30"]
+  first_layer_flow_ratio: ["1.03", "1.03"]
+
+# 旧 key 兼容：历史任务里存的是这三个名字，切片时映射到新 key
+aliases:
+  pla_basic_020: "P1S__pla_basic__q020__textured_pei"
+  pla_basic_016: "P1S__pla_basic__q016__textured_pei"
+  petg_hf_020:   "P1S__petg_hf__q020__textured_pei"

@@ -80,6 +80,12 @@
     "删除": "Delete",
     "再来一单": "Reuse job",
     "对象": "Object",
+    "机型": "Machine",
+    "材料": "Material",
+    "质量": "Quality",
+    "板型": "Build plate",
+    "纹理 PEI": "Textured PEI",
+    "光滑 PEI": "Smooth PEI",
     "这件要不要支撑": "Support for this object?",
     "拖动旋转 · 双指或滚轮缩放": "Drag to rotate · pinch or scroll to zoom",
 

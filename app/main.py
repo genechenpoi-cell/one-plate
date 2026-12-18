@@ -17,7 +17,7 @@ from . import library as libmod
 from .config import settings
 from .printer_ftps import check_printer
 from .scene import build_scene
-from .slicer import load_presets
+from .slicer import load_presets, preset_meta
 
 app = FastAPI(title="one-plate", version="0.1.0")
 
@@ -53,14 +53,24 @@ def health() -> dict:
 @app.get("/api/presets")
 def presets(x_app_token: str | None = Header(default=None),
             t: str | None = Query(default=None)) -> dict:
+    """预设矩阵：完整组合列表 + 机型/材料/质量/板型四组元数据。
+
+    前端按 机型×材料×质量×板型 四个下拉拼 key；后端多给一份 meta 只为了让
+    下拉能联动（A1 mini 没有 ABS 这类差异靠 meta.machines[].materials 表达）。
+    """
     _auth(x_app_token, t)
     data = load_presets(settings.profiles_dir)
+    meta = preset_meta(settings.profiles_dir)
     return {
         "presets": [
             {"id": k, "label": v.get("label", k), "material": v.get("material"),
-             "layer_height": v.get("layer_height")}
-            for k, v in data.items()
-        ]
+             "layer_height": v.get("layer_height"),
+             "machine": v.get("machine_key"), "mat": v.get("material_key"),
+             "quality": v.get("quality_key"), "plate": v.get("plate_key"),
+             "bed": v.get("bed")}
+            for k, v in data.items() if "__" in k
+        ],
+        **meta,
     }
 
 
@@ -495,7 +505,7 @@ def scene(job_id: str, x_app_token: str | None = Header(default=None),
     if not merged or not Path(merged).exists():
         raise HTTPException(status_code=404, detail="先摆盘才有 3D 预览")
     try:
-        return build_scene(Path(merged), settings.bed, settings.exclude_zones,
+        return build_scene(Path(merged), jobmod._job_bed(job), jobmod._job_excludes(job),
                            palette=jobmod.job_palette(job))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"3D 预览生成失败：{type(e).__name__}: {e}")

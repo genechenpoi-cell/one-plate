@@ -88,12 +88,27 @@ def load(job_id: str) -> dict | None:
     return None
 
 
+def _job_bed(job: dict) -> tuple[float, float, float]:
+    b = job.get("bed") or settings.bed
+    return tuple(float(x) for x in b)  # type: ignore[return-value]
+
+
+def _job_excludes(job: dict) -> list[tuple[float, float, float, float]]:
+    e = job.get("excludes")
+    if e is None:
+        return list(settings.exclude_zones)
+    return [tuple(float(v) for v in z) for z in e]  # type: ignore[misc]
+
+
 def create(links: list[str], preset: str) -> dict:
     job_id = uuid.uuid4().hex[:10]
+    pr = load_presets(settings.profiles_dir).get(preset) or {}
     job = {
         "id": job_id,
         "state": "created",
         "preset": preset,
+        "bed": list(pr.get("bed") or settings.bed),
+        "excludes": [list(z) for z in (pr["excludes"] if "excludes" in pr else settings.exclude_zones)],
         "links": links,
         "models": [{"link": l, "ok": False} for l in links],
         "placements": [],
@@ -344,10 +359,12 @@ def arrange_stage(job: dict) -> dict:
         if not objects:
             return _fail(job, "LINK_INVALID", "没有可摆盘的对象，先补上 3MF 文件")
 
+        bed = _job_bed(job)
+        excl = _job_excludes(job)
         result = arrange(
-            objects, settings.bed, spacing=settings.spacing_mm,
+            objects, bed, spacing=settings.spacing_mm,
             allow_rotate=settings.allow_rotate,
-            excludes=settings.exclude_zones, margin=settings.margin_mm,
+            excludes=excl, margin=settings.margin_mm,
             center=settings.center,
         )
         job["placements"] = result.to_dict()
@@ -360,8 +377,8 @@ def arrange_stage(job: dict) -> dict:
         merged = job_dir(job["id"]) / "merged.3mf"
         build_merged_3mf(objects, result, merged, extruders=slots,
                          object_settings=obj_settings)
-        svg = render_svg(result, settings.bed, job_dir(job["id"]) / "preview.svg",
-                         excludes=settings.exclude_zones, objects=objects)
+        svg = render_svg(result, bed, job_dir(job["id"]) / "preview.svg",
+                         excludes=excl, objects=objects)
         job["slots"] = slots
         job = _set(job, "arranged", message=result.message,
                    merged=str(merged), preview=str(svg))

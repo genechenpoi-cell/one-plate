@@ -41,11 +41,99 @@ class SliceResult:
 
 
 def load_presets(profiles_dir: Path) -> dict:
+    """读 presets.yaml。
+
+    支持两种写法：
+    - 新版矩阵：machines × materials × qualities × plates 展开成组合，
+      key = <机型>__<材料>__<质量>__<板型>，再追加 aliases 里的旧 key。
+    - 旧版平铺：直接返回 presets 段。
+    """
     path = profiles_dir / "presets.yaml"
     if not path.exists():
         return {}
     with path.open(encoding="utf-8") as f:
-        return (yaml.safe_load(f) or {}).get("presets", {})
+        data = yaml.safe_load(f) or {}
+    if data.get("machines") and not data.get("presets"):
+        return _expand_presets(data)
+    return data.get("presets", {})
+
+
+def _expand_presets(cfg: dict) -> dict:
+    machines = cfg.get("machines") or {}
+    materials = cfg.get("materials") or {}
+    qualities = cfg.get("qualities") or {}
+    plates = cfg.get("plates") or {}
+    base = dict(cfg.get("base_overrides") or {})
+    out: dict[str, dict] = {}
+    for mk, m in machines.items():
+        procs = m.get("processes") or {}
+        for matk, fil in (m.get("filaments") or {}).items():
+            mat = materials.get(matk) or {}
+            for qk, q in qualities.items():
+                proc = procs.get(qk)
+                if not proc:
+                    continue
+                for pk, pl in plates.items():
+                    key = f"{mk}__{matk}__{qk}__{pk}"
+                    ovr = dict(base)
+                    ovr["curr_bed_type"] = pl.get("value") or "Textured PEI Plate"
+                    out[key] = {
+                        "label": " · ".join([
+                            m.get("label", mk), mat.get("label", matk),
+                            q.get("label", qk), pl.get("label", pk),
+                        ]),
+                        "machine": m["machine"],
+                        "process": proc,
+                        "filament": fil,
+                        "material": mat.get("material"),
+                        "nozzle": 0.4,
+                        "layer_height": q.get("layer_height"),
+                        "bed": list(m.get("bed") or [256, 256, 256]),
+                        "excludes": [list(e) for e in (m.get("excludes") or [])],
+                        "machine_key": mk,
+                        "material_key": matk,
+                        "quality_key": qk,
+                        "plate_key": pk,
+                        "overrides": ovr,
+                    }
+    for alias, target in (cfg.get("aliases") or {}).items():
+        if target in out:
+            out[alias] = out[target]
+    return out
+
+
+def preset_meta(profiles_dir: Path) -> dict:
+    """给前端下拉用：机型 / 材料 / 质量 / 板型 四组，外加默认 key。"""
+    path = profiles_dir / "presets.yaml"
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8") as f:
+        data = yaml.safe_load(f) or {}
+    if not data.get("machines"):
+        return {}
+    machines = data.get("machines") or {}
+    return {
+        "machines": [
+            {"key": k, "label": v.get("label", k),
+             "bed": list(v.get("bed") or [256, 256, 256]),
+             "materials": list((v.get("filaments") or {}).keys())}
+            for k, v in machines.items()
+        ],
+        "materials": [
+            {"key": k, "label": v.get("label", k), "material": v.get("material")}
+            for k, v in (data.get("materials") or {}).items()
+        ],
+        "qualities": [
+            {"key": k, "label": v.get("label", k),
+             "layer_height": v.get("layer_height")}
+            for k, v in (data.get("qualities") or {}).items()
+        ],
+        "plates": [
+            {"key": k, "label": v.get("label", k)}
+            for k, v in (data.get("plates") or {}).items()
+        ],
+        "default": "P1S__pla_basic__q020__textured_pei",
+    }
 
 
 def bundle_root(exe: Path) -> Path:
