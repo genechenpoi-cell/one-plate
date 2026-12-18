@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:,">
+<title>P1S 拼盘</title>
+<style>
+  :root{
+    --bg:#0f1319; --card:#171d26; --line:#26303d; --text:#e6edf5;
+    --dim:#8a9aad; --accent:#4a9eff; --ok:#3ddc84; --err:#ff6b6b; --warn:#ffb84a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    padding:14px 14px calc(24px + env(safe-area-inset-bottom));}
+  h1{font-size:17px;margin:0 0 2px;font-weight:600}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px;margin-bottom:12px}
+  .card h2{font-size:13px;margin:0 0 10px;color:var(--dim);font-weight:500}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;flex:0 0 auto}
+  .dot.on{background:var(--ok)} .dot.off{background:var(--err)}
+  textarea,select,input[type=text]{width:100%;background:#0d1117;color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;
+    font-family:inherit;outline:none}
+  textarea{min-height:96px;resize:vertical;line-height:1.5}
+  textarea:focus,select:focus{border-color:var(--accent)}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;
+    font-size:16px;font-weight:600;color:#fff;background:var(--accent);
+    margin-top:10px;font-family:inherit}
+  .btn:disabled{background:#2c3644;color:#66748a}
+  .btn.ghost{background:#1e2735;color:var(--text);border:1px solid var(--line)}
+  .model{border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:9px;
+    background:#131920}
+  .model .name{font-size:14px;font-weight:600;margin-bottom:4px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .model .meta{font-size:12px;color:var(--dim);line-height:1.5}
+  .model .ctl{display:flex;gap:8px;margin-top:9px;align-items:center}
+  .model .ctl select,.model .ctl input{flex:1;padding:8px;font-size:14px}
+  .err{color:var(--err);font-size:13px;margin-top:7px}
+  .prev{width:100%;border-radius:12px;display:block;background:#11161d;
+    border:1px solid var(--line)}
+  .kv{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;
+    border-bottom:1px dashed #222a36}
+  .kv:last-child{border-bottom:0}
+  .kv b{font-weight:600}
+  .hint{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.6}
+  .objlist{margin:8px 0 4px;display:flex;flex-direction:column;gap:6px}
+  .objrow{display:flex;align-items:center;gap:8px;font-size:12px;padding:6px 8px;
+          background:#1c2129;border:1px solid #2a313c;border-radius:8px}
+  .objrow .onm{flex:1;color:#dfe6ee;font-family:ui-monospace,monospace}
+  .objrow .odim{color:#8fa3b8}
+  .objrow .cnt{width:62px;text-align:center;font-size:12px;padding:5px 6px}
+  .objrow .ck{width:16px;height:16px}
+  .objrow.off{opacity:.45}
+  .file{font-size:12px;color:var(--accent);word-break:break-all}
+  .hidden{display:none !important}
+  .spinner{width:16px;height:16px;border:2px solid #33404f;border-top-color:var(--accent);
+    border-radius:50%;animation:sp .8s linear infinite;display:inline-block;vertical-align:-3px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tab{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);
+    background:#131920;color:var(--dim);font-size:14px;font-family:inherit}
+  .tab.on{background:#1d2a3a;color:var(--text);border-color:#33506e}
+  #c3d{width:100%;height:360px;display:block;border-radius:12px;
+    border:1px solid var(--line);background:#11161d;touch-action:none}
+  .dimrow{display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 0;
+    border-bottom:1px dashed #222a36}
+  .dimrow:last-child{border-bottom:0}
+  .dimrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dimrow .sz{font-variant-numeric:tabular-nums;color:#bcd0e4}
+  .dimrow .vl{color:var(--dim);font-size:12px;min-width:62px;text-align:right}
+  .drop{border:1.5px dashed #35516f;border-radius:16px;padding:26px 16px;text-align:center;
+    background:linear-gradient(180deg,#151d27,#11161d);transition:background .15s}
+  .drop:active{background:#1a2432}
+  .drop-ico{font-size:30px;line-height:1;color:var(--accent);margin-bottom:8px}
+  .drop-t{font-size:16px;font-weight:600}
+  .drop-s{font-size:12px;color:var(--dim);margin-top:4px}
+  .picklist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .pick{display:flex;justify-content:space-between;gap:8px;font-size:12px;
+    background:#131920;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+  .pick b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pick span{color:var(--dim);flex:0 0 auto}
+  .pmodel{margin-bottom:14px}
+  .pm-title{font-size:13px;font-weight:600;margin:0 0 7px;color:#cfdbe8;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .objrow{display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:7px;
+    background:#1c2129;border:1px solid #2a313c;border-radius:10px}
+  .objrow.off{opacity:.42}
+  .thumb{width:52px;height:52px;border-radius:8px;flex:0 0 auto;background:#12181f;
+    object-fit:contain;border:1px solid #232b36}
+  .thumbwrap{position:relative;flex:0 0 auto;line-height:0}
+  .supbadge{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;
+    border:1.5px solid #10151b}
+  .supbadge.need{background:#ff5a5a}
+  .supbadge.warn{background:#ffc44d}
+  .suprow{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
+  .supckwrap{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#b9c9dc;
+    border:1px solid #2a313c;background:#161c24;border-radius:7px;padding:3px 7px;flex:0 0 auto}
+  .supck{width:14px;height:14px;margin:0}
+  .supnote{font-size:10px;line-height:1.4}
+  .supnote.err{color:#ff8b8b}
+  .supnote.warn{color:#ffc44d}
+  .supnote.ok{color:#6f8497}
+  .supnote.man{color:#5ad48a}
+  .oinfo{flex:1;min-width:0}
+  .oinfo .onm{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .oinfo .odim{font-size:11px;color:var(--dim);margin-top:2px}
+  .obctl{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .obctl .ck{width:18px;height:18px}
+  .qty{display:flex;align-items:center;gap:4px}
+  .qty .qb{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);
+    background:#232c38;color:var(--text);font-size:15px;line-height:1;font-family:inherit}
+  .qty .cnt{width:38px;height:26px;text-align:center;font-size:13px;padding:2px;
+    border-radius:7px;border:1px solid var(--line);background:#0d1117;color:var(--text)}
+  #totalTip{font-size:12px;color:var(--dim)}
+  .advbox{margin:10px 0 6px;border:1px solid var(--line);border-radius:10px;background:#131920}
+  .advbox summary{padding:10px 12px;font-size:13px;color:#cfdbe8;cursor:pointer;list-style:none}
+  .advbox summary::-webkit-details-marker{display:none}
+  .advgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 10px}
+  .advgrid label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--dim)}
+  .advgrid select{padding:7px;font-size:13px;border-radius:8px}
+  .palrow{display:flex;align-items:center;gap:6px;padding:2px 12px 8px;font-size:12px;color:var(--dim)}
+  .palrow .nm{width:46px;flex:0 0 auto}
+  .sw{width:22px;height:22px;border-radius:6px;border:2px solid transparent;padding:0}
+  .sw.on{border-color:var(--accent)}
+  .slotbar{display:flex;gap:4px}
+  .slotb{width:18px;height:18px;border-radius:6px;border:2px solid #2a313c;padding:0}
+  .slotb.on{border-color:#fff}
+  .libwrap{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 12px}
+  .libcard{position:relative;flex:0 0 auto;width:98px;background:#131920;
+    border:1px solid var(--line);border-radius:10px;padding:6px}
+  .libthumb{width:100%;height:74px;object-fit:contain;background:#0d1117;border-radius:6px;display:block}
+  .libname{font-size:11px;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .libmeta{font-size:10px;color:var(--dim);margin-top:1px}
+  .libsel{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+    border:1px solid #6f7d8e;background:rgba(10,14,19,.72);color:transparent;
+    font-size:12px;line-height:1;padding:0;z-index:2}
+  .libcard.on{border-color:#3c78ff;background:#16233a}
+  .libcard.on .libsel{background:#3c78ff;border-color:#3c78ff;color:#fff}
+  .libact{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px 12px}
+  .libact .btn{margin:0;width:auto;padding:9px 18px;font-size:13px}
+  .libdel{position:absolute;top:2px;right:2px;width:19px;height:19px;border-radius:50%;
+    border:0;background:#3a4658;color:#fff;font-size:12px;line-height:1;padding:0}
+  .histrow{display:flex;gap:8px;align-items:center;padding:9px 12px;
+    border-bottom:1px dashed #222a36}
+  .histrow:last-child{border-bottom:0}
+  .hmain{flex:1;min-width:0}
+  .hname{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hmeta{font-size:11px;color:var(--dim);margin-top:2px}
+  .hbtns{display:flex;gap:6px;flex:0 0 auto}
+  .hb{font-size:11px;padding:6px 9px;border-radius:8px;border:1px solid var(--line);
+    background:#1e2735;color:var(--text);font-family:inherit}
+  .hb:disabled{opacity:.4}
+  #overlay{position:fixed;inset:0;background:rgba(6,9,13,.9);display:flex;
+    flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;z-index:60}
+  #overlay.hidden{display:none}
+  .ovbody{max-width:100%;max-height:78%;overflow:auto;width:100%;
+    background:#141a22;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .bigimg{max-width:100%;border-radius:12px;display:block;margin:0 auto}
+  .ovclose{background:#1e2735;color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:10px 24px;font-size:14px;font-family:inherit}
+
+  .vbar{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+  .vbtn{padding:7px 11px;font-size:12px;border-radius:9px;border:1px solid var(--line);
+    background:#161d26;color:#cfe0f0}
+  .vbtn.on{background:#1d3a57;border-color:#3b6fa8;color:#dff0ff}
+  .sheet{position:fixed;inset:0;background:rgba(3,7,11,.74);display:flex;
+    align-items:flex-end;justify-content:center;z-index:70}
+  .sheet-card{width:min(580px,100%);background:#101720;border:1px solid var(--line);
+    border-radius:14px 14px 0 0;padding:14px 14px 18px;max-height:90vh;overflow:auto}
+  .sheet-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .sheet-hd b{font-size:15px}
+  .sheet-x{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);
+    background:#182028;color:#cfe0f0;font-size:16px;line-height:1}
+  .sheet-img{width:100%;max-height:44vh;object-fit:contain;background:#0b1018;border-radius:10px}
+  .canvas3d{width:100%;height:min(46vh,320px);display:block;background:#0b1018;
+    border-radius:10px;touch-action:none}
+  .mvhint{font-size:11px;color:#6f8497;margin-top:5px;text-align:center}
+  .sheet-meta{margin:10px 0 4px;font-size:12px;color:#9fb3c8;line-height:1.7}
+  .sheet-meta b{color:#e6f0fa}
+  .seg{display:flex;gap:6px;margin:10px 0 6px}
+  .seg button{flex:1;padding:10px 0;font-size:13px;border-radius:9px;
+    border:1px solid var(--line);background:#161d26;color:#cfe0f0}
+  .seg button.on{background:#1d4a2f;border-color:#3f8f5a;color:#d8ffe6}
+  .seg button.on.offmode{background:#4a1d1d;border-color:#8f3f3f;color:#ffdede}
+  .sheet-tip{font-size:12px;color:#ffcf7a;line-height:1.65;margin-top:4px}
+  .supbadge.manual{background:#3fbf6a}
+</style>
+</head>
+<body>
+<h1>P1S 多模型拼盘</h1>
+<div class="sub">官网下好的 3MF 传上来 → 选件 → 摆盘 → 推到 SD 卡</div>
+
+<div class="card">
+  <div class="row">
+    <span class="pill"><span class="dot" id="dotSrv"></span><span id="txtSrv">服务…</span></span>
+    <span class="pill"><span class="dot" id="dotPtr"></span><span id="txtPtr">打印机…</span></span>
+  </div>
+</div>
+
+<div class="card" id="step1">
+  <div class="drop" id="drop">
+    <div class="drop-ico">＋</div>
+    <div class="drop-t">选择 3MF / STL 文件</div>
+    <div class="drop-s">官网下的 .3mf，或 .stl / .obj，可一次选多个</div>
+  </div>
+  <!-- iOS 文件选择器按 UTI 过滤，.stl/.obj 没有系统注册的 UTI，写扩展名会导致整页"找不到文件"。
+       所以这里不做类型限制，选完由前端按后缀过滤。 -->
+  <input type="file" id="upFiles" accept="*/*" multiple class="hidden">
+  <div class="picklist" id="pickList"></div>
+  <div class="row" style="margin-top:12px">
+    <span class="pill">打印预设</span>
+    <select id="preset" style="width:auto;flex:1;margin-left:10px"></select>
+  </div>
+  <button class="btn" id="btnUpload" disabled>确认上传</button>
+  <div class="err hidden" id="upErr"></div>
+  <details class="advbox" id="libBox">
+    <summary>模型库<span id="libCount"></span></summary>
+    <div class="libwrap" id="libList"></div>
+    <div class="libact hidden" id="libActions">
+      <span class="hint" id="libSelTip" style="margin:0"></span>
+      <button class="btn" id="btnLibPrint">打印</button>
+    </div>
+  </details>
+  <details class="advbox" id="histBox">
+    <summary>拼盘历史<span id="histCount"></span></summary>
+    <div id="histList"></div>
+  </details>
+</div>
+
+<div class="card hidden" id="step2">
+  <div class="row" style="margin:0 0 6px;flex-wrap:wrap;justify-content:flex-start;gap:16px">
+    <label class="pill" style="gap:8px;color:#cfdbe8">
+      <input type="checkbox" id="multiCk" style="width:16px;height:16px"> 多色（每件选 AMS 槽）
+    </label>
+    <label class="pill" style="gap:8px;color:#cfdbe8">
+      <input type="checkbox" id="auxCk" checked style="width:16px;height:16px"> 侧吹风扇
+    </label>
+  </div>
+  <div class="hint" style="margin:0 0 10px">不勾多色=单色，Handy 里选槽；
+    打密集孔、网孔、细筋时建议取消侧吹（风会把细丝吹断）</div>
+  <div class="row" style="margin-bottom:8px">
+    <h2 style="margin:0">② 选择要打印的对象</h2>
+    <span id="totalTip"></span>
+  </div>
+  <details class="advbox" id="advBox">
+    <summary>高级参数 / AMS 颜色（可选）</summary>
+    <div class="advgrid">
+      <label>层高 (mm)<select id="advLayer">
+        <option value="">默认 0.20</option><option value="0.16">0.16</option>
+        <option value="0.24">0.24</option><option value="0.28">0.28</option></select></label>
+      <label>填充密度<select id="advDensity">
+        <option value="">默认 15%</option><option value="5%">5%</option>
+        <option value="10%">10%</option><option value="25%">25%</option>
+        <option value="40%">40%</option></select></label>
+      <label>墙数<select id="advWall">
+        <option value="">默认 2</option><option value="3">3</option><option value="4">4</option></select></label>
+      <label>顶壳层数<select id="advTop">
+        <option value="">默认 5</option><option value="3">3</option><option value="4">4</option></select></label>
+      <input type="hidden" id="advSupport" value="">
+      <label>支撑类型<select id="advSupType">
+        <option value="">跟随预设</option><option value="tree(auto)">树状（省料好拆）</option>
+        <option value="normal(auto)">普通（接触面全）</option></select></label>
+      <input type="hidden" id="advBridge" value="">
+      <input type="hidden" id="advAux" value="">
+      <label>raft 层<select id="advRaft">
+        <option value="">默认 无</option><option value="1">1 层</option></select></label>
+    </div>
+    <div id="palBox"></div>
+    <div class="hint" style="padding:0 12px 12px">颜色只是告诉切片器每件用哪个 AMS 槽；AMS 里实际装的料要和这里一致。</div>
+  </details>
+  <div id="models"></div>
+  <button class="btn" id="btnArrange">生成摆盘预览</button>
+  <button class="btn ghost" id="btnToUpload" style="margin-top:10px">← 返回上传</button>
+  <div class="err hidden" id="arrErr"></div>
+</div>
+
+<div class="card hidden" id="step3">
+  <h2>③ 摆盘预览</h2>
+  <div class="tabs">
+    <button class="tab on" data-view="3d">3D 视图</button>
+    <button class="tab" data-view="2d">俯视图</button>
+  </div>
+  <div class="vbar" id="viewBar">
+    <button class="vbtn" data-v="top">俯视</button>
+    <button class="vbtn" data-v="front">前视</button>
+    <button class="vbtn" data-v="side">侧视</button>
+    <button class="vbtn" data-v="bottom">仰视</button>
+    <button class="vbtn" data-v="reset">复位</button>
+  </div>
+  <div id="view3d">
+    <canvas id="c3d"></canvas>
+    <div class="hint" id="glHint">拖拽旋转 · 双指缩放 · 地面每格 10 mm</div>
+  </div>
+  <div id="view2d" class="hidden">
+    <img class="prev" id="preview" alt="预览">
+  </div>
+  <div style="margin-top:10px" id="placeInfo"></div>
+  <div id="dims" style="margin-top:8px"></div>
+  <div class="row" style="gap:8px;margin-top:14px">
+    <button class="btn ghost" id="btnBack" style="margin-top:0">重新选择</button>
+    <button class="btn" id="btnSend" style="margin-top:0">导出到打印机</button>
+  </div>
+</div>
+
+<div id="overlay" class="hidden"></div>
+
+<div class="card hidden" id="step4">
+  <h2>④ 导出进度</h2>
+  <div id="progress"></div>
+  <button class="btn ghost" id="btnPreviewBack" style="margin-top:14px">← 返回预览</button>
+  <button class="btn ghost" id="btnAgain" style="margin-top:10px">再传一批</button>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { jobId: null, job: null, timer: null, multi: false, lib: [], hist: [], libSel: [],
+  sup: {}, supTipShown: false,
+  palette: {1:'#FFFFFF', 2:'#161616', 3:'#C12E1F', 4:'#0066CC'} };
+const SLOT_COLORS = ['#FFFFFF','#161616','#C12E1F','#F2754E','#F7D959','#61C680','#0066CC','#8431CC'];
+
+function tok(){ return localStorage.getItem('appToken') || ''; }
+async function api(path, opt = {}){
+  const headers = Object.assign({'X-App-Token': tok()}, opt.headers || {});
+  if (opt.body && !(opt.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+  const r = await fetch(path, Object.assign({}, opt, {headers}));
+  const txt = await r.text();
+  let data; try { data = JSON.parse(txt); } catch { data = {detail: txt}; }
+  if (!r.ok) throw new Error(data.detail || ('HTTP ' + r.status));
+  return data;
+}
+
+async function health(){
+  try {
+    const h = await api('/api/health');
+    $('#dotSrv').className = 'dot on'; $('#txtSrv').textContent = '服务在线';
+    const p = h.printer;
+    $('#dotPtr').className = 'dot ' + (p.reachable ? 'on' : 'off');
+    $('#txtPtr').textContent = (p.reachable ? '打印机可达' : '打印机离线') + ' · ' + p.host
+      + (h.access_code_configured ? '' : ' · 缺访问码');
+  } catch {
+    $('#dotSrv').className = 'dot off'; $('#txtSrv').textContent = '服务离线';
+  }
+}
+
+async function loadPresets(){
+  try {
+    const d = await api('/api/presets');
+    $('#preset').innerHTML = d.presets.map(p =>
+      `<option value="${p.id}">${p.label}</option>`).join('');
+  } catch(e){ console.warn(e); }
+}
+
+function renderPalette(){
+  const box = $('#palBox');
+  if (!box) return;
+  box.innerHTML = [1,2,3,4].map(i =>
+    '<div class="palrow"><span class="nm">AMS ' + i + '</span>' +
+    SLOT_COLORS.map(c =>
+      '<button class="sw' + (state.palette[i] === c ? ' on' : '') + '" data-slot="' + i +
+      '" data-c="' + c + '" style="background:' + c + '"></button>').join('') +
+    '</div>').join('');
+  box.querySelectorAll('.sw').forEach(b => {
+    b.onclick = () => {
+      state.palette[b.dataset.slot] = b.dataset.c;
+      renderPalette();
+      saveMeta();
+    };
+  });
+}
+
+async function saveMeta(){
+  if (!state.jobId) return;
+  const adv = {};
+  [['advLayer','layer_height'],['advDensity','sparse_infill_density'],
+   ['advWall','wall_loops'],['advTop','top_shell_layers'],
+   ['advSupport','enable_support'],['advSupType','support_type'],
+   ['advBridge','bridge_speed'],['advAux','auxiliary_fan'],
+   ['advRaft','raft_layers']].forEach(([id, key]) => {
+    const el = $('#' + id);
+    if (el && el.value) adv[key] = el.value;
+  });
+  try {
+    await api('/api/jobs/' + state.jobId + '/advanced', {
+      method: 'PUT',
+      body: JSON.stringify({advanced: adv, palette: state.palette, multicolor: !!state.multi})
+    });
+  } catch (e) { console.warn('高级参数保存失败', e.message); }
+}
+
+/* ---------------------------------------------------------------- 模型库 / 历史 */
+
+function fmtSize(b){
+  b = b || 0;
+  return b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB';
+}
+
+function libThumb(m, size){
+  const obj = (m.objects || [])[0];
+  return '/api/library/' + m.id + '/thumb?name=' + encodeURIComponent(obj ? obj.name : m.name)
+       + '&size=' + (size || 112) + '&t=' + encodeURIComponent(tok());
+}
+
+async function loadLibrary(){
+  try { const d = await api('/api/library'); state.lib = d.items || []; }
+  catch (e) { state.lib = []; }
+  renderLibrary();
+}
+
+function renderLibrary(){
+  const box = $('#libList');
+  if (!box) return;
+  const cnt = $('#libCount');
+  if (cnt) cnt.textContent = state.lib.length ? '（' + state.lib.length + '）' : '';
+  if (!state.lib.length){
+    box.innerHTML = '<div class="hint" style="padding:0 0 6px">还没有上传过模型</div>';
+    renderLibActions();
+    return;
+  }
+  box.innerHTML = state.lib.map(m =>
+    '<div class="libcard' + (state.libSel.indexOf(m.id) >= 0 ? ' on' : '') +
+      '" data-id="' + m.id + '">' +
+      '<button class="libsel" data-id="' + m.id + '">✓</button>' +
+      '<img class="libthumb" data-src="' + libThumb(m, 112) + '" alt="">' +
+      '<div class="libname">' + m.name + '</div>' +
+      '<div class="libmeta">' + (m.ext || '') + ' · ' + fmtSize(m.size) + '</div>' +
+      '<button class="libdel" data-id="' + m.id + '">×</button>' +
+    '</div>').join('');
+
+  box.querySelectorAll('.libthumb[data-src]').forEach(im => {
+    im.onerror = () => { im.style.opacity = .3; };
+    im.src = im.dataset.src;
+  });
+  box.querySelectorAll('.libsel').forEach(b => {
+    b.onclick = ev => {
+      ev.stopPropagation();
+      toggleLibSel(b.dataset.id);
+    };
+  });
+  box.querySelectorAll('.libcard').forEach(c => {
+    c.onclick = ev => {
+      if (ev.target.classList.contains('libdel') || ev.target.classList.contains('libsel')) return;
+      const m = state.lib.find(x => x.id === c.dataset.id);
+      if (!m) return;
+      const o = (m.objects || [])[0] || {};
+      openOverlay('<div class="htitle" style="font-size:15px;font-weight:600;margin-bottom:8px">'
+        + m.name + '</div>'
+        + '<img class="bigimg" src="' + libThumb(m, 512) + '">'
+        + '<div class="hint">' + (m.ext || '') + ' · ' + fmtSize(m.size)
+        + (o.w != null ? ' · ' + o.w + '×' + o.d + '×' + o.h + ' mm' : '')
+        + ' · ' + (m.objects || []).length + ' 个对象</div>');
+    };
+  });
+  box.querySelectorAll('.libdel').forEach(b => {
+    b.onclick = async ev => {
+      ev.stopPropagation();
+      const m = state.lib.find(x => x.id === b.dataset.id);
+      if (!m) return;
+      if (!confirm('删除模型「' + m.name + '」？\n拼盘历史仍会保留，但这条记录不能再二次拼盘。')) return;
+      try { await api('/api/library/' + m.id, {method: 'DELETE'}); }
+      catch (e) { alert('删除失败：' + e.message); return; }
+      state.libSel = state.libSel.filter(x => x !== m.id);
+      loadLibrary(); loadHistory();
+      renderLibActions();
+    };
+  });
+  renderLibActions();
+}
+
+function toggleLibSel(id){
+  const i = state.libSel.indexOf(id);
+  if (i >= 0) state.libSel.splice(i, 1); else state.libSel.push(id);
+  const card = document.querySelector('.libcard[data-id="' + id + '"]');
+  if (card) card.classList.toggle('on', state.libSel.indexOf(id) >= 0);
+  renderLibActions();
+}
+
+function renderLibActions(){
+  const box = $('#libActions');
+  if (!box) return;
+  const n = state.libSel.length;
+  box.classList.toggle('hidden', n === 0);
+  const tip = $('#libSelTip');
+  if (tip) tip.textContent = '已选 ' + n + ' 个模型文件';
+  const b = $('#btnLibPrint');
+  if (b && !b.disabled) b.textContent = '打印（' + n + ' 个文件）';
+}
+
+async function doLibraryPrint(){
+  const ids = state.libSel.slice();
+  if (!ids.length) return;
+  const btn = $('#btnLibPrint');
+  if (btn) { btn.disabled = true; btn.textContent = '读取中…'; }
+  try {
+    const d = await api('/api/jobs/from-library', {
+      method: 'POST',
+      body: JSON.stringify({ids: ids, preset: $('#preset').value})
+    });
+    state.jobId = d.job.id;
+    const full = await api('/api/jobs/' + d.job.id);
+    state.job = full;
+    state.libSel = [];
+    renderModels(full);
+    $('#btnArrange').disabled = false;
+    $('#btnUpload').disabled = true;
+    $('#btnUpload').textContent = '确认上传';
+    setStep(2);
+  } catch (e) {
+    alert('打不开这些模型：' + e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+    renderLibActions();
+    loadLibrary();
+  }
+}
+
+$('#btnLibPrint').onclick = doLibraryPrint;
+
+
+async function loadHistory(){
+  try { const d = await api('/api/history'); state.hist = d.items || []; }
+  catch (e) { state.hist = []; }
+  renderHistory();
+}
+
+function fmtWhen(ts){
+  const d = new Date((ts || 0) * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+function renderHistory(){
+  const box = $('#histList');
+  if (!box) return;
+  const cnt = $('#histCount');
+  if (cnt) cnt.textContent = state.hist.length ? '（' + state.hist.length + '）' : '';
+  if (!state.hist.length){
+    box.innerHTML = '<div class="hint" style="padding:4px 0 10px">还没有拼盘记录</div>';
+    return;
+  }
+  box.innerHTML = state.hist.map(h => {
+    const bits = [fmtWhen(h.created_at),
+                  h.pieces ? h.pieces + ' 件' : '',
+                  h.print_time || '',
+                  h.filament_g ? h.filament_g + 'g' : ''].filter(Boolean).join(' · ');
+    return '<div class="histrow" data-id="' + h.id + '">' +
+      '<div class="hmain"><div class="hname">' + h.title + '</div>' +
+      '<div class="hmeta">' + bits + (h.multicolor ? ' · 多色' : '')
+        + (h.can_reuse ? '' : ' · 模型已删') + '</div></div>' +
+      '<div class="hbtns">' +
+        '<button class="hb" data-act="view">看结果</button>' +
+        '<button class="hb" data-act="reuse"' + (h.can_reuse ? '' : ' disabled') + '>再来一单</button>' +
+      '</div></div>';
+  }).join('');
+  box.querySelectorAll('.hb').forEach(b => {
+    b.onclick = () => {
+      const id = b.closest('.histrow').dataset.id;
+      if (b.dataset.act === 'view') showHistory(id);
+      else doReuse(id);
+    };
+  });
+}
+
+async function showHistory(id){
+  try {
+    const job = await api('/api/jobs/' + id);
+    const s = job.slice || {}, u = job.upload || {};
+    const models = job.models || [];
+    let html = '<div style="font-size:15px;font-weight:600;margin-bottom:8px">'
+      + (models[0] && (models[0].display || models[0].title) ? (models[0].display || models[0].title) : '拼盘')
+      + '</div>';
+    if (job.preview) html += '<img class="bigimg" src="/api/jobs/' + id
+      + '/preview.svg?v=' + Date.now() + '">';
+    const pieces = ((job.placements || {}).placements || []).length;
+    html += '<div class="kv"><span>件数</span><b>' + pieces + '</b></div>';
+    if (s.print_time) html += '<div class="kv"><span>打印时间</span><b>' + s.print_time + '</b></div>';
+    if (s.filament_g != null) html += '<div class="kv"><span>耗材</span><b>' + s.filament_g + ' g</b></div>';
+    if (s.support && s.support.lines != null){
+      const sp = s.support, bad = sp.wanted && sp.lines === 0;
+      html += '<div class="kv"><span>支撑</span><b' + (bad ? ' style="color:#ff7b7b"' : '')
+        + '>' + sp.lines + ' 条' + (sp.interface ? '（界面 ' + sp.interface + ' 条）' : '') + '</b></div>';
+      if (bad) html += '<div class="hint" style="color:#ff8b8b">勾了支撑，但这盘一条都没长出来。'
+        + '多半是悬空面角度在阈值内、或者正下方被自己的结构挡住。文件照常可以上传，只是别指望它兜住。</div>';
+    }
+    if (u.remote) html += '<div class="kv"><span>SD 卡文件</span><b class="file">' + u.remote + '</b></div>';
+    html += '<div class="kv"><span>状态</span><b>' + (job.state || '') + '</b></div>';
+    if (job.error_code) html += '<div class="err">' + job.error_code + ' ' + (job.message || '') + '</div>';
+    openOverlay(html);
+  } catch (e) { alert('读取失败：' + e.message); }
+}
+
+async function doReuse(id){
+  const ov = $('#overlay');
+  if (ov) ov.classList.add('hidden');
+  try {
+    const d = await api('/api/jobs/' + id + '/reuse', {method: 'POST'});
+    state.jobId = d.job.id;
+    state.job = await api('/api/jobs/' + d.job.id);
+    renderModels(state.job);
+    $('#btnArrange').disabled = false;
+    setStep(2);
+  } catch (e) { alert('不能再来一单：' + e.message); }
+}
+
+function openOverlay(html){
+  const ov = $('#overlay');
+  if (!ov) return;
+  ov.innerHTML = '<div class="ovbody">' + html + '</div>'
+    + '<button class="ovclose">关闭</button>';
+  ov.classList.remove('hidden');
+  ov.querySelector('.ovclose').onclick = () => ov.classList.add('hidden');
+  ov.onclick = ev => { if (ev.target === ov) ov.classList.add('hidden'); };
+}
+
+/* ---------------------------------------------------------------- 多色开关 */
+
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'multiCk') return;
+  state.multi = ev.target.checked;
+  document.querySelectorAll('.slotbar').forEach(el => {
+    el.classList.toggle('hidden', !state.multi);
+  });
+  document.querySelectorAll('.objrow').forEach(r => {
+    if (!state.multi) r.dataset.color = '1';
+  });
+  saveMeta();
+});
+
+function setStep(n){
+  $('#step1').classList.toggle('hidden', n > 1);
+  $('#step2').classList.toggle('hidden', n !== 2);
+  $('#step3').classList.toggle('hidden', n !== 3);
+  $('#step4').classList.toggle('hidden', n !== 4);
+}
+
+/* ---------------------------------------------------------------- ① 上传 */
+
+$('#drop').onclick = () => $('#upFiles').click();
+
+const MESH_RE = /\.(3mf|stl|obj)$/i;
+
+$('#upFiles').addEventListener('change', () => {
+  const all = [...($('#upFiles').files || [])];
+  const ok = all.filter(f => MESH_RE.test(f.name));
+  const skip = all.length - ok.length;
+  state.picked = ok;
+  let html = ok.map(f => {
+    const mb = (f.size / 1048576).toFixed(1);
+    return '<div class="pick"><b>' + f.name + '</b><span>' + mb + ' MB</span></div>';
+  }).join('');
+  if (skip > 0) {
+    html += '<div class="pick" style="border-color:#5b2b2b;color:#ff9b9b">'
+      + '已忽略 ' + skip + ' 个不支持的文件，只认 .3mf / .stl / .obj</div>';
+  }
+  $('#pickList').innerHTML = html;
+  $('#btnUpload').disabled = ok.length === 0;
+});
+
+$('#btnUpload').onclick = async () => {
+  const fl = state.picked || [];
+  if (!fl.length) return;
+  const btn = $('#btnUpload');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 上传并解析中…';
+  $('#upErr').classList.add('hidden');
+  $('#btnArrange').disabled = true;
+  setStep(2);
+  $('#models').innerHTML = '<div class="hint"><span class="spinner"></span> 正在读取 3MF…</div>';
+  const fd = new FormData();
+  for (const f of fl) fd.append('files', f, f.name);
+  try {
+    const job = await api('/api/jobs/upload?preset=' + encodeURIComponent($('#preset').value) + '&auto=false',
+                          {method: 'POST', body: fd});
+    state.jobId = job.id;
+    const full = await api('/api/jobs/' + job.id);
+    state.job = full;
+    renderModels(full);
+    $('#btnArrange').disabled = false;
+    btn.disabled = false;
+    btn.textContent = '确认上传';
+  } catch (e) {
+    setStep(1);
+    $('#upErr').classList.remove('hidden');
+    $('#upErr').textContent = '上传失败：' + e.message;
+    btn.disabled = false;
+    btn.textContent = '确认上传';
+  }
+};
+
+/* ---------------------------------------------------------------- ② 选件 */
+
+function thumbUrl(jobId, i, name){
+  return '/api/jobs/' + jobId + '/thumb?model=' + i
+       + '&name=' + encodeURIComponent(name) + '&size=112'
+       + '&t=' + encodeURIComponent(tok());
+}
+
+function renderModels(job){
+  state.multi = !!job.multicolor;
+  const ck = $('#multiCk');
+  if (ck) ck.checked = state.multi;
+  restoreAdv(job);
+  const pal = job.palette || {};
+  Object.keys(pal).forEach(k => { if (pal[k]) state.palette[k] = pal[k]; });
+  renderPalette();
+  const box = $('#models');
+  box.innerHTML = '';
+  (job.models || []).forEach((m, i) => {
+    const div = document.createElement('div');
+    div.className = 'pmodel';
+    div.dataset.index = i;
+    if (!m.ok){
+      div.innerHTML = '<div class="pm-title">第 ' + (i + 1) + ' 个文件</div>'
+        + '<div class="err">' + (m.error_code || '') + ' ' + (m.message || '') + '</div>';
+      box.appendChild(div);
+      return;
+    }
+    const objs = (m.plates || []).flatMap(p => p.objects);
+    let sel = m.object_selection;
+    if (!sel || !sel.length){
+      sel = objs.map(o => ({name: o.name, count: 1, enabled: true, w: o.w, d: o.d, h: o.h}));
+    }
+    const rows = sel.map(s => `
+      <div class="objrow${s.enabled === false ? ' off' : ''}" data-name="${s.name}"
+           data-color="${s.color || 1}" data-support="${s.support === 'on' ? 'on' : 'off'}"
+           data-w="${s.w ?? ''}" data-d="${s.d ?? ''}" data-h="${s.h ?? ''}">
+        <div class="thumbwrap"><img class="thumb" alt="" data-src="${thumbUrl(job.id, i, s.name)}"
+          data-open="${i}|${s.name}">
+          <span class="supbadge hidden"></span></div>
+        <div class="oinfo">
+          <div class="onm">${s.name}</div>
+          <div class="odim">${s.w != null ? s.w + '×' + s.d + '×' + s.h + ' mm' : ''}</div>
+          <div class="suprow">
+            <label class="supckwrap" title="勾上 = 这一件强制开支撑（角度放宽到 60°）">
+              <input type="checkbox" class="supck" ${s.support === 'on' ? 'checked' : ''}> 支撑</label>
+            <span class="supnote"></span>
+          </div>
+        </div>
+        <div class="obctl">
+          <input type="checkbox" class="ck" ${s.enabled === false ? '' : 'checked'}>
+          <div class="qty">
+            <button class="qb" data-d="-1">−</button>
+            <input type="number" class="cnt" min="1" max="20" value="${s.count || 1}">
+            <button class="qb" data-d="1">＋</button>
+          </div>
+          <div class="slotbar${state.multi ? '' : ' hidden'}">${[1,2,3,4].map(k =>
+            `<button class="slotb${(+(s.color || 1)) === k ? ' on' : ''}" data-slot="${k}"
+               style="background:${state.palette[k]}" title="AMS ${k}"></button>`).join('')}</div>
+        </div>
+      </div>`).join('');
+    div.innerHTML = '<div class="pm-title">' + (m.title || ('文件 ' + (i + 1))) + '</div>'
+      + '<div class="objlist" style="margin:0">' + rows + '</div>';
+    const save = async () => {
+      updateTotal();
+      try {
+        await api('/api/jobs/' + state.jobId + '/objects', {
+          method: 'PUT',
+          body: JSON.stringify({index: i, selection: collectObjSel(div)})
+        });
+      } catch (e) { console.warn('保存失败', e.message); }
+    };
+    div.querySelectorAll('.objrow').forEach(r => {
+      const ck = r.querySelector('.ck'), cnt = r.querySelector('.cnt');
+      ck.onchange = () => { r.classList.toggle('off', !ck.checked); save(); };
+      const sc = r.querySelector('.supck');
+      if (sc) sc.onchange = () => {
+        r.dataset.support = sc.checked ? 'on' : 'off';
+        paintSupNote(r);
+        paintBadge(r);
+        save();
+      };
+      cnt.onchange = save;
+      r.querySelectorAll('.qb').forEach(b => {
+        b.onclick = () => {
+          let n = parseInt(cnt.value, 10);
+          if (isNaN(n)) n = 1;
+          cnt.value = Math.max(1, Math.min(20, n + (+b.dataset.d)));
+          save();
+        };
+      });
+      r.querySelectorAll('.slotb').forEach(b => {
+        b.onclick = () => {
+          r.dataset.color = b.dataset.slot;
+          r.querySelectorAll('.slotb').forEach(x => x.classList.toggle('on', x === b));
+          save();
+        };
+      });
+    });
+    box.appendChild(div);
+  });
+  updateTotal();
+  loadThumbs();
+  loadSupport(job);
+}
+
+/* ---------------------------------------------------------------- 支撑提示 */
+
+const ADV_MAP = {advLayer:'layer_height', advDensity:'sparse_infill_density',
+  advWall:'wall_loops', advTop:'top_shell_layers', advSupport:'enable_support',
+  advSupType:'support_type', advBridge:'bridge_speed', advAux:'auxiliary_fan',
+  advRaft:'raft_layers'};
+
+function restoreAdv(job){
+  const adv = job.advanced || {};
+  Object.keys(ADV_MAP).forEach(id => {
+    const el = $('#' + id);
+    if (el) el.value = adv[ADV_MAP[id]] || '';
+  });
+  syncAuxCk();
+}
+
+function syncAuxCk(){
+  const a = $('#advAux'), ck = $('#auxCk');
+  if (a && ck) ck.checked = a.value !== '0';
+}
+
+function bindAuxCk(){
+  const ck = $('#auxCk');
+  if (!ck) return;
+  ck.onchange = () => {
+    const a = $('#advAux');
+    if (a) a.value = ck.checked ? '' : '0';
+    saveMeta();
+  };
+}
+
+async function loadSupport(job){
+  const ids = [];
+  (job.models || []).forEach(m => {
+    if (m.library_id && !(m.library_id in state.sup) && ids.indexOf(m.library_id) < 0) {
+      ids.push(m.library_id);
+      state.sup[m.library_id] = null;
+    }
+  });
+  await Promise.all(ids.map(async id => {
+    try { state.sup[id] = await api('/api/library/' + id + '/support'); }
+    catch (e) { state.sup[id] = {level: 'ok', objects: []}; }
+  }));
+  paintSupport(job);
+}
+
+function paintSupport(job){
+  (job.models || []).forEach((m, i) => {
+    const sup = m.library_id ? state.sup[m.library_id] : null;
+    if (!sup) return;
+    const div = document.querySelector('.pmodel[data-index="' + i + '"]');
+    if (!div) return;
+    div.querySelectorAll('.objrow').forEach(r => {
+      const o = (sup.objects || []).find(x => x.name === r.dataset.name);
+      r.dataset.level = o ? o.level : (sup.level || 'ok');
+      r.dataset.tip = (o && o.tip) || '';
+      r.dataset.span = o ? String(o.span || 0) : '';
+      r.dataset.bed = o && o.bed_mm2 != null ? String(Math.round(o.bed_mm2)) : '';
+      r.dataset.foot = o && o.foot_ratio != null ? String(o.foot_ratio) : '';
+      r.dataset.atz = o ? String(o.at_z || 0) : '';
+      paintBadge(r);
+      paintSupNote(r);
+    });
+  });
+}
+
+/* 缩略图右下角的小圆点：绿=手开了支撑，红=必须有，黄=临界，无=不用 */
+function paintBadge(r){
+  const badge = r.querySelector('.supbadge');
+  if (!badge) return;
+  const lv = r.dataset.level || 'ok';
+  const on = (r.dataset.support || 'off') === 'on';
+  badge.className = 'supbadge';
+  if (on) badge.classList.add('manual');
+  else if (lv === 'need') badge.classList.add('need');
+  else if (lv === 'warn') badge.classList.add('warn');
+  else badge.classList.add('hidden');
+  const span = r.dataset.span || '0';
+  const sp = span ? span + 'mm' : '';
+  badge.title = on ? ('已开支撑 · 角度 60°' + (sp ? ' · 悬空跨度 ' + sp : ''))
+    : lv === 'need' ? ((r.dataset.tip === 'bed' ? '底面太小，必须支撑' : '必须开支撑')
+        + (sp ? ' · 悬空跨度 ' + sp : ''))
+    : lv === 'warn' ? ('临界：支撑没处落脚' + (sp ? ' · 悬空跨度 ' + sp : ''))
+    : '免支撑';
+}
+
+/* 每件下面那行小字：直接说这件要不要勾 */
+function paintSupNote(r){
+  const el = r.querySelector('.supnote');
+  if (!el) return;
+  const lv = r.dataset.level, tip = r.dataset.tip, span = r.dataset.span;
+  const on = (r.dataset.support || 'off') === 'on';
+  el.className = 'supnote';
+  if (on){ el.classList.add('man'); el.textContent = '已开支撑（约多耗 40% 时间）'; return; }
+  if (lv === 'need' && tip === 'bed'){
+    el.classList.add('err');
+    const pct = Math.round((parseFloat(r.dataset.foot || '0') || 0) * 100);
+    el.textContent = '底面仅 ' + (r.dataset.bed || '?') + 'mm²（占 ' + pct + '%），必须勾 + 开 raft';
+    return;
+  }
+  if (lv === 'need'){
+    el.classList.add('err');
+    el.textContent = '悬空 ' + (span || 0) + 'mm，建议勾上';
+  } else if (lv === 'warn' && tip === 'bridge'){
+    el.classList.add('warn');
+    el.textContent = '薄拱 ' + (span || 0) + 'mm，勾了容易崩边，可不勾';
+  } else if (lv === 'warn'){
+    el.classList.add('warn');
+    el.textContent = '悬空 ' + (span || 0) + 'mm，建议勾上';
+  } else if (lv === 'ok'){
+    el.classList.add('ok');
+    el.textContent = '不用支撑';
+  }
+}
+
+document.addEventListener('change', ev => {
+  if (!ev.target.closest || !ev.target.closest('#advBox')) return;
+  saveMeta();
+  if (state.job) paintSupport(state.job);
+});
+
+/* ------------------------------------------------ 选件页的单件 3D 小窗 */
+const MV = (function(){
+  let cv = null, gl = null, prog = null, loc = {}, inited = false;
+  let vb = null, nb = null, ib = null, itype = 0, icount = 0;
+  let radius = 10, cz = 5, dirty = true, ready = false;
+  let cam = { theta: -0.95, phi: 0.45, dist: 30 };
+  let drag = null, pinch0 = null;
+
+  const VS = [
+    'attribute vec3 aPos; attribute vec3 aNor;',
+    'uniform mat4 uMVP; varying vec3 vNor;',
+    'void main(){ gl_Position = uMVP * vec4(aPos, 1.0); vNor = aNor; }'
+  ].join('\n');
+  const FS = [
+    'precision mediump float; uniform vec3 uColor; varying vec3 vNor;',
+    'void main(){',
+    '  vec3 n = normalize(vNor);',
+    '  if (!gl_FrontFacing) n = -n;',
+    '  float l = max(dot(n, normalize(vec3(0.35,0.55,0.8))), 0.0);',
+    '  float s = pow(max(dot(n, normalize(vec3(-0.4,-0.3,0.7))), 0.0), 12.0);',
+    '  gl_FragColor = vec4(uColor * (0.26 + 0.74*l) + s*0.18, 1.0);',
+    '}'
+  ].join('\n');
+
+  function compile(vs, fs){
+    const v = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(v, vs); gl.compileShader(v);
+    if (!gl.getShaderParameter(v, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(v));
+    const f = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(f, fs); gl.compileShader(f);
+    if (!gl.getShaderParameter(f, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(f));
+    const pr = gl.createProgram();
+    gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    return pr;
+  }
+  function mul(a, b){
+    const o = new Float32Array(16);
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++){
+        let sum = 0;
+        for (let k = 0; k < 4; k++) sum += a[k*4+j] * b[i*4+k];
+        o[i*4+j] = sum;
+      }
+    return o;
+  }
+  function perspective(fovy, aspect, near, far){
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    return new Float32Array([
+      f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0,
+    ]);
+  }
+  function nrm(v){
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0]/l, v[1]/l, v[2]/l];
+  }
+  function crs(a, b){
+    return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  }
+  function lookAt(eye, center, up){
+    const f = nrm([center[0]-eye[0], center[1]-eye[1], center[2]-eye[2]]);
+    const sv = nrm(crs(f, up));
+    const u = crs(sv, f);
+    return new Float32Array([
+      sv[0],u[0],-f[0],0,
+      sv[1],u[1],-f[1],0,
+      sv[2],u[2],-f[2],0,
+      -(sv[0]*eye[0]+sv[1]*eye[1]+sv[2]*eye[2]),
+      -(u[0]*eye[0]+u[1]*eye[1]+u[2]*eye[2]),
+       (f[0]*eye[0]+f[1]*eye[1]+f[2]*eye[2]), 1,
+    ]);
+  }
+  function b64(str, kind){
+    const bin = atob(str);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    if (kind === 'f32') return new Float32Array(u8.buffer);
+    if (kind === 'u16') return new Uint16Array(u8.buffer);
+    return new Uint32Array(u8.buffer);
+  }
+
+  function init(){
+    if (inited) return;
+    cv = $('#sheetCanvas');
+    if (!cv) throw new Error('no canvas');
+    gl = cv.getContext('webgl', {antialias: true, alpha: false}) ||
+         cv.getContext('experimental-webgl', {antialias: true, alpha: false});
+    if (!gl) throw new Error('no webgl');
+    prog = compile(VS, FS);
+    loc = {
+      aPos: gl.getAttribLocation(prog, 'aPos'),
+      aNor: gl.getAttribLocation(prog, 'aNor'),
+      uMVP: gl.getUniformLocation(prog, 'uMVP'),
+      uColor: gl.getUniformLocation(prog, 'uColor'),
+    };
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    bind();
+    resize();
+    loop();
+    inited = true;
+  }
+
+  function resize(){
+    if (!cv) return;
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.max(1, Math.round((r.width || 300) * dpr));
+    cv.height = Math.max(1, Math.round((r.height || 280) * dpr));
+    gl.viewport(0, 0, cv.width, cv.height);
+    dirty = true;
+  }
+
+  function bind(){
+    cv.addEventListener('mousedown', e => {
+      drag = {x: e.clientX, y: e.clientY};
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', e => {
+      if (!drag) return;
+      cam.theta -= (e.clientX - drag.x) * 0.008;
+      cam.phi = Math.max(-1.35, Math.min(1.35, cam.phi + (e.clientY - drag.y) * 0.008));
+      drag = {x: e.clientX, y: e.clientY};
+      dirty = true;
+    });
+    window.addEventListener('mouseup', () => { drag = null; });
+
+    cv.addEventListener('wheel', e => {
+      e.preventDefault();
+      const k = 1 + Math.sign(e.deltaY) * 0.12;
+      cam.dist = Math.max(radius * 1.25, Math.min(radius * 6, cam.dist * k));
+      dirty = true;
+    }, {passive: false});
+
+    cv.addEventListener('touchstart', e => {
+      if (e.touches.length === 1){
+        drag = {x: e.touches[0].clientX, y: e.touches[0].clientY};
+        pinch0 = null;
+      } else if (e.touches.length === 2){
+        drag = null;
+        pinch0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                            e.touches[0].clientY - e.touches[1].clientY) || 1;
+      }
+    }, {passive: true});
+
+    cv.addEventListener('touchmove', e => {
+      if (e.touches.length === 1 && drag){
+        e.preventDefault();
+        cam.theta -= (e.touches[0].clientX - drag.x) * 0.009;
+        cam.phi = Math.max(-1.35, Math.min(1.35, cam.phi + (e.touches[0].clientY - drag.y) * 0.009));
+        drag = {x: e.touches[0].clientX, y: e.touches[0].clientY};
+        dirty = true;
+      } else if (e.touches.length === 2 && pinch0){
+        e.preventDefault();
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                             e.touches[0].clientY - e.touches[1].clientY) || 1;
+        cam.dist = Math.max(radius * 1.25, Math.min(radius * 6, cam.dist * pinch0 / d));
+        pinch0 = d;
+        dirty = true;
+      }
+    }, {passive: false});
+
+    cv.addEventListener('touchend', () => { drag = null; pinch0 = null; });
+    window.addEventListener('resize', () => {
+      const sh = $('#objSheet');
+      if (sh && !sh.classList.contains('hidden')) resize();
+    });
+  }
+
+  function show(d){
+    try { init(); } catch (e){ return false; }
+    const pos = b64(d.tv, 'f32');
+    const nor = b64(d.tn, 'f32');
+    const idx = b64(d.ti, d.idx_bytes === 2 ? 'u16' : 'u32');
+    if (!pos.length || !idx.length) return false;
+
+    if (vb) gl.deleteBuffer(vb);
+    if (nb) gl.deleteBuffer(nb);
+    if (ib) gl.deleteBuffer(ib);
+
+    vb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+    nb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+    gl.bufferData(gl.ARRAY_BUFFER, nor, gl.STATIC_DRAW);
+    ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+
+    itype = (d.idx_bytes === 2) ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
+    icount = idx.length;
+
+    const dims = d.dims || [10, 10, 10];
+    radius = 0.5 * Math.hypot(dims[0], dims[1], dims[2]) || 10;
+    cz = dims[2] / 2;
+    cam = { theta: -0.95, phi: 0.45, dist: radius * 2.35 };
+    ready = true;
+    dirty = true;
+    resize();
+    return true;
+  }
+
+  function clear(){
+    ready = false;
+    icount = 0;
+  }
+
+  function draw(){
+    if (!ready || !gl || !cv) return;
+    gl.clearColor(0.043, 0.063, 0.094, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const tgt = [0, 0, cz];
+    const cp = Math.cos(cam.phi), sp = Math.sin(cam.phi);
+    const eye = [tgt[0] + cam.dist * cp * Math.cos(cam.theta),
+                 tgt[1] + cam.dist * cp * Math.sin(cam.theta),
+                 tgt[2] + cam.dist * sp];
+    const P = perspective(0.9, (cv.width || 1) / (cv.height || 1),
+                          radius * 0.02, radius * 40);
+    const V = lookAt(eye, tgt, [0, 0, 1]);
+    const M = mul(P, V);
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.enableVertexAttribArray(loc.aPos);
+    gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+    gl.enableVertexAttribArray(loc.aNor);
+    gl.vertexAttribPointer(loc.aNor, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.uniformMatrix4fv(loc.uMVP, false, M);
+    gl.uniform3f(loc.uColor, 0.36, 0.64, 0.94);
+    gl.drawElements(gl.TRIANGLES, icount, itype, 0);
+  }
+
+  function loop(){
+    if (dirty){ dirty = false; draw(); }
+    requestAnimationFrame(loop);
+  }
+
+  return {show, clear, resize};
+})();
+
+/* 单件详情：点缩略图打开，能单独设这件开不开支撑 */
+let sheetCtx = null;
+
+function openSheet(jobIdx, name){
+  const row = document.querySelector('.pmodel[data-index="' + jobIdx + '"] .objrow[data-name="' + name + '"]');
+  if (!row) return;
+  sheetCtx = {jobIdx, name, row};
+  $('#sheetName').textContent = name;
+  loadSheetMesh(jobIdx, name);
+  const meta = [];
+  if (row.dataset.w) meta.push('尺寸 <b>' + row.dataset.w + '×' + row.dataset.d + '×' + row.dataset.h + ' mm</b>');
+  const lv = row.dataset.level, tip = row.dataset.tip;
+  let rate = '未分析';
+  if (lv === 'need') rate = '<b style="color:#ff7b7b">必须开支撑</b>';
+  else if (lv === 'warn') rate = '<b style="color:#ffc44d">临界</b>（'
+      + (tip === 'bridge' ? '薄拱桥：跨度够但支撑没处落脚' : '面积偏大，建议开支撑') + '）';
+  else if (lv === 'ok') rate = '<b style="color:#5ad48a">免支撑</b>';
+  meta.push('评级 ' + rate);
+  const o = sheetObjRating(jobIdx, name);
+  if (o) meta.push('悬空跨度 <b>' + (o.span || 0) + ' mm</b> · 危险层高 <b>'
+      + (o.at_z || 0) + ' mm</b> · 悬空面积 <b>' + Math.round(o.block_mm2 || o.overhang_mm2 || 0) + ' mm²</b>');
+  if (o && o.bed_mm2 != null) meta.push('底面贴床 <b>' + Math.round(o.bed_mm2) + ' mm²</b>（占 '
+      + Math.round((o.foot_ratio || 0) * 100) + '%）');
+  $('#sheetMeta').innerHTML = meta.join('<br>');
+  paintSheetSeg(row.dataset.support || 'off');
+  const t = $('#sheetTip');
+  if (lv === 'need' && tip === 'bed') t.textContent =
+      '这件底部只有一小块贴床（' + Math.round(o && o.bed_mm2 || 0) + ' mm²，只占 '
+      + Math.round((o && o.foot_ratio || 0) * 100) + '%），首层压不住整件，悬挑一路翘起来。'
+      + '必须勾支撑，最好再开 1 层 raft。';
+  else if (lv === 'need') t.textContent = '这件是大面积悬空，开支撑能兜住；代价是这盘多约 50% 时间和料。';
+  else if (lv === 'warn' && tip === 'bridge') t.textContent = '薄壁拱桥：支撑要从薄边上搭，容易崩边留疤。更稳的是关侧吹 + 桥接降速到 35。';
+  else if (lv === 'warn') t.textContent = '面积偏大但还能勉强跨，建议开支撑；也可以只降速试一盘。';
+  else if (lv === 'ok') t.textContent = '几何上看不出需要支撑的朝下平面。';
+  else t.textContent = '这个文件还没评级（非模型库来源的上传不参与评级）。';
+  if (lv) t.textContent += ' 勾上「要支撑」会把这一件单独写成强制开、角度放宽到 60°，'
+    + '代价是这一盘大约多 40% 时间和料。';
+  $('#objSheet').classList.remove('hidden');
+}
+
+function sheetObjRating(jobIdx, name){
+  const job = state.job; if (!job) return null;
+  const m = (job.models || [])[jobIdx]; if (!m || !m.library_id) return null;
+  const sup = state.sup[m.library_id]; if (!sup) return null;
+  return (sup.objects || []).find(x => x.name === name) || null;
+}
+
+function paintSheetSeg(mode){
+  document.querySelectorAll('#sheetSeg button').forEach(b => {
+    const on = b.dataset.v === mode;
+    b.classList.toggle('on', on);
+    /* 现在是两态，不需要单独的"强制关"红色态 */
+  });
+}
+
+function closeSheet(){
+  $('#objSheet').classList.add('hidden');
+  sheetCtx = null;
+  try { MV.clear(); } catch (e) {}
+}
+
+/* 弹层里那个能转的单件：先拉网格，拉不到就退回静态图 */
+async function loadSheetMesh(jobIdx, name){
+  const img = $('#sheetImg'), cv = $('#sheetCanvas');
+  if (img){ img.classList.add('hidden'); img.removeAttribute('src'); }
+  if (cv) cv.classList.remove('hidden');
+  try {
+    const d = await api('/api/jobs/' + state.jobId + '/object-mesh?model=' + jobIdx
+        + '&name=' + encodeURIComponent(name));
+    if (!MV.show(d)) throw new Error('webgl');
+  } catch (e){
+    if (cv) cv.classList.add('hidden');
+    if (img){
+      img.classList.remove('hidden');
+      img.src = '/api/jobs/' + state.jobId + '/thumb?model=' + jobIdx
+        + '&name=' + encodeURIComponent(name) + '&size=512&t=' + encodeURIComponent(tok());
+    }
+  }
+}
+
+function bindSheet(){
+  document.querySelectorAll('#sheetSeg button').forEach(b => {
+    b.onclick = () => {
+      if (!sheetCtx) return;
+      sheetCtx.row.dataset.support = b.dataset.v;
+      paintSheetSeg(b.dataset.v);
+      const job = state.job;
+      if (job) paintSupport(job);
+      saveAllSel().catch(() => {});
+    };
+  });
+  const close = $('#sheetClose'); if (close) close.onclick = closeSheet;
+  const mask = $('#objSheet');
+  if (mask) mask.onclick = ev => { if (ev.target === mask) closeSheet(); };
+}
+function initSheetAndAux(){ bindSheet(); bindAuxCk(); syncAuxCk(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSheetAndAux);
+else setTimeout(initSheetAndAux, 0);
+
+document.addEventListener('click', ev => {
+  const img = ev.target.closest && ev.target.closest('.thumb[data-open]');
+  if (!img) return;
+  const parts = img.dataset.open.split('|');
+  openSheet(+parts[0], parts.slice(1).join('|'));
+});
+
+let thumbQueue = [];
+function loadThumbs(){
+  thumbQueue = [...document.querySelectorAll('.thumb[data-src]')];
+  pumpThumb();
+}
+
+function pumpThumb(){
+  while (thumbQueue.length){
+    const im = thumbQueue.shift();
+    if (im.dataset.done) continue;
+    im.dataset.done = '1';
+    im.onload = im.onerror = () => setTimeout(pumpThumb, 40);
+    im.src = im.dataset.src;
+    return;
+  }
+}
+
+function collectObjSel(div){
+  return [...div.querySelectorAll('.objrow')].map(r => {
+    const n = parseInt(r.querySelector('.cnt').value, 10);
+    return {
+      name: r.dataset.name,
+      color: state.multi ? Math.max(1, Math.min(4, +(r.dataset.color || 1))) : 1,
+      count: Math.max(0, Math.min(20, isNaN(n) ? 1 : n)),
+      enabled: r.querySelector('.ck').checked,
+      support: r.dataset.support || 'auto',
+      w: r.dataset.w ? +r.dataset.w : null,
+      d: r.dataset.d ? +r.dataset.d : null,
+      h: r.dataset.h ? +r.dataset.h : null
+    };
+  });
+}
+
+function updateTotal(){
+  let n = 0;
+  document.querySelectorAll('.objrow').forEach(r => {
+    if (r.querySelector('.ck').checked){
+      const c = parseInt(r.querySelector('.cnt').value, 10);
+      n += isNaN(c) ? 1 : c;
+    }
+  });
+  const el = $('#totalTip');
+  if (el) el.textContent = n ? ('共 ' + n + ' 件') : '';
+}
+
+async function saveAllSel(){
+  await saveMeta();
+  const divs = [...document.querySelectorAll('.pmodel')];
+  await Promise.all(divs.map(async dv => {
+    const i = +dv.dataset.index;
+    try {
+      await api('/api/jobs/' + state.jobId + '/objects', {
+        method: 'PUT',
+        body: JSON.stringify({index: i, selection: collectObjSel(dv)})
+      });
+    } catch (e) {}
+  }));
+}
+
+/* ---------------------------------------------------------------- ② 摆盘 */
+
+/* ---------------------------------------------------------------- ② 生成摆盘 */
+
+$('#btnArrange').onclick = async () => {
+  const btn = $('#btnArrange');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 摆盘中…';
+  $('#arrErr').classList.add('hidden');
+  try {
+    await saveAllSel();
+    const d = await api('/api/jobs/' + state.jobId + '/arrange', {method: 'POST'});
+    if (!d.ok){
+      $('#arrErr').classList.remove('hidden');
+      $('#arrErr').textContent = (d.error_code || '') + ' ' + (d.message || '摆盘失败');
+      btn.disabled = false;
+      btn.textContent = '生成摆盘预览';
+      return;
+    }
+    state.job = await api('/api/jobs/' + state.jobId);
+    showPreview(state.job);
+  } catch (e) {
+    $('#arrErr').classList.remove('hidden');
+    $('#arrErr').textContent = e.message;
+  }
+  btn.disabled = false;
+  btn.textContent = '生成摆盘预览';
+};
+
+function showPreview(job){
+  const p = job.placements || {};
+  $('#preview').src = '/api/jobs/' + job.id + '/preview.svg?v=' + Date.now();
+  $('#placeInfo').innerHTML =
+    '<div class="kv"><span>件数</span><b>' + ((p.placements || []).length) + '</b></div>' +
+    '<div class="kv"><span>占用率</span><b>' + Math.round((p.usage || 0) * 100) + '%</b></div>' +
+    '<div class="kv"><span>结论</span><b>' + (p.message || '').replace(/（.*?）/, '') + '</b></div>';
+  setStep(3);
+  const sb = $('#btnSend');
+  sb.disabled = false;
+  sb.textContent = '导出到打印机';
+  setTimeout(() => V3.resize(), 60);
+  load3D();
+}
+
+/* ---------------------------------------------------------------- ③ 视图切换 */
+
+document.querySelectorAll('#viewBar .vbtn').forEach(b => {
+  b.onclick = () => {
+    V3.view(b.dataset.v);
+    document.querySelectorAll('#viewBar .vbtn').forEach(x => x.classList.toggle('on', x === b));
+  };
+});
+
+let view = '2d';
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    view = t.dataset.view;
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+    $('#view2d').classList.toggle('hidden', view !== '2d');
+    $('#view3d').classList.toggle('hidden', view !== '3d');
+    if (view === '3d') V3.resize();
+  };
+});
+
+async function load3D(){
+  $('#glHint').textContent = '生成 3D 模型…';
+  try {
+    const data = await api(`/api/jobs/${state.jobId}/scene?t=${encodeURIComponent(tok())}`);
+    V3.load(data);
+    renderDims(data.objects, data.bed, null);
+    $('#glHint').textContent = '拖拽旋转 · 双指拖动平移 · 双指缩放 · 右键/Shift 拖动也平移 · 红点=悬空位置';
+    api('/api/jobs/' + state.jobId + '/overhang?t=' + encodeURIComponent(tok())).then(d => {
+      const objs = d.objects || [];
+      V3.setHits(objs.flatMap(o => o.points || []));
+      renderDims(data.objects, data.bed, objs);
+      const n = objs.filter(o => (o.points || []).length).length;
+      $('#glHint').textContent = '拖拽旋转 · 双指拖动平移 · 双指缩放 · 红点=悬空（' + n + ' 件有红点）';
+    }).catch(() => {});
+  } catch(e){
+    $('#glHint').textContent = '3D 预览不可用：' + e.message;
+  }
+}
+
+function renderDims(objects, bed, over){
+  const b = bed || [256, 256, 256];
+  const map = {};
+  (over || []).forEach(o => { map[o.i] = o; });
+  $('#dims').innerHTML = (objects || []).map(o => {
+    const r = map[o.i];
+    const color = r && r.level === 'need' ? '#ff7b7b' : '#ffc44d';
+    const tag = r && (r.points || []).length
+      ? '<span class="vl" style="color:' + color + '">'
+        + (r.level === 'need' ? '悬空 ' : '薄拱 ') + (r.span || 0) + 'mm</span>'
+      : '';
+    return `<div class="dimrow" data-i="${o.i - 1}" style="cursor:pointer">
+       <span class="dot" style="background:${o.color}"></span>
+       <span class="nm">${o.i}. ${o.name}</span>
+       <span class="sz">${o.dims[0]}×${o.dims[1]}×${o.dims[2]}</span>
+       <span class="vl">${o.volume_cm3} cm³</span>${tag}
+     </div>`;
+  }).join('') +
+    `<div class="hint">盘面 ${b[0]}×${b[1]} mm，3D 地面每格 10 mm；尺寸单位 mm，顺序为 宽×深×高。点一行可以飞过去看这件。</div>`;
+  document.querySelectorAll('#dims .dimrow').forEach(r => {
+    r.onclick = () => {
+      V3.focus(+r.dataset.i);
+      document.querySelectorAll('#viewBar .vbtn').forEach(x => x.classList.remove('on'));
+    };
+  });
+}
+
+/* ---------------------------------------------------------------- 3D 渲染 */
+
+const V3 = (function(){
+  let cv = null, gl = null, prog = null, progLine = null;
+  let loc = {}, locL = {};
+  let objs = [], lines = [], bed = [256,256,256], ready = false, lastData = null;
+  let cam = { theta: -1.15, phi: 0.86, dist: 560, tx: 128, ty: 128, tz: 20 };
+  let dragging = false, last = null, pinch = 0, need = true;
+  let panning = false, shiftDown = false;
+  let hitBuf = null, hitCount = 0, hitPts = [];
+  let touchMid = null;
+
+  const VS_OBJ = `
+    attribute vec3 aPos; attribute vec3 aNor;
+    uniform mat4 uMVP; uniform vec3 uOff;
+    varying vec3 vNor;
+    void main(){ gl_Position = uMVP * vec4(aPos + uOff, 1.0); vNor = aNor; }`;
+  const FS_OBJ = `
+    precision mediump float;
+    uniform vec3 uColor; varying vec3 vNor;
+    void main(){
+      vec3 n = normalize(vNor);
+      if (!gl_FrontFacing) n = -n;
+      float l = max(dot(n, normalize(vec3(0.35,0.55,0.8))), 0.0);
+      float s = pow(max(dot(n, normalize(vec3(-0.4,-0.3,0.7))), 0.0), 12.0);
+      gl_FragColor = vec4(uColor * (0.26 + 0.74*l) + s*0.18, 1.0);
+    }`;
+  const VS_LINE = `
+    attribute vec3 aPos; uniform mat4 uMVP; uniform vec3 uOff;
+    void main(){ gl_Position = uMVP * vec4(aPos + uOff, 1.0);
+      gl_PointSize = 5.0; }`;
+  const FS_LINE = `
+    precision mediump float; uniform vec3 uColor;
+    void main(){ gl_FragColor = vec4(uColor, 1.0); }`;
+
+  function compile(vs, fs){
+    const v = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(v, vs); gl.compileShader(v);
+    if (!gl.getShaderParameter(v, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(v));
+    const f = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(f, fs); gl.compileShader(f);
+    if (!gl.getShaderParameter(f, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(f));
+    const p = gl.createProgram();
+    gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+
+  function mat4(){
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  }
+  function mul(a, b){
+    const o = new Float32Array(16);
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++){
+        let s = 0;
+        for (let k = 0; k < 4; k++) s += a[k*4+j] * b[i*4+k];
+        o[i*4+j] = s;
+      }
+    return o;
+  }
+  function perspective(fovy, aspect, near, far){
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    return new Float32Array([
+      f/aspect,0,0,0,
+      0,f,0,0,
+      0,0,(far+near)*nf,-1,
+      0,0,2*far*near*nf,0,
+    ]);
+  }
+  function normalize(v){
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0]/l, v[1]/l, v[2]/l];
+  }
+  function cross(a, b){
+    return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  }
+  function lookAt(eye, center, up){
+    const f = normalize([center[0]-eye[0], center[1]-eye[1], center[2]-eye[2]]);
+    const s = normalize(cross(f, up));
+    const u = cross(s, f);
+    return new Float32Array([
+      s[0],u[0],-f[0],0,
+      s[1],u[1],-f[1],0,
+      s[2],u[2],-f[2],0,
+      -(s[0]*eye[0]+s[1]*eye[1]+s[2]*eye[2]),
+      -(u[0]*eye[0]+u[1]*eye[1]+u[2]*eye[2]),
+       (f[0]*eye[0]+f[1]*eye[1]+f[2]*eye[2]), 1,
+    ]);
+  }
+  function hex(c){
+    const n = parseInt(c.replace('#',''), 16);
+    return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+  }
+
+  function b64ToBuf(s, type){
+    const bin = atob(s);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return type === 'f32' ? new Float32Array(u8.buffer)
+                          : (type === 'u16' ? new Uint16Array(u8.buffer) : new Uint32Array(u8.buffer));
+  }
+
+  function init(){
+    if (gl) return;
+    cv = $('#c3d');
+    gl = cv.getContext('webgl', {antialias: true, alpha: false}) ||
+         cv.getContext('experimental-webgl', {antialias: true, alpha: false});
+    if (!gl) throw new Error('浏览器不支持 WebGL');
+    prog = compile(VS_OBJ, FS_OBJ);
+    progLine = compile(VS_LINE, FS_LINE);
+    loc = {
+      aPos: gl.getAttribLocation(prog, 'aPos'),
+      aNor: gl.getAttribLocation(prog, 'aNor'),
+      uMVP: gl.getUniformLocation(prog, 'uMVP'),
+      uOff: gl.getUniformLocation(prog, 'uOff'),
+      uColor: gl.getUniformLocation(prog, 'uColor'),
+    };
+    locL = {
+      aPos: gl.getAttribLocation(progLine, 'aPos'),
+      uMVP: gl.getUniformLocation(progLine, 'uMVP'),
+      uOff: gl.getUniformLocation(progLine, 'uOff'),
+      uColor: gl.getUniformLocation(progLine, 'uColor'),
+    };
+    gl.enable(gl.DEPTH_TEST);
+    bindEvents();
+    resize();
+    loop();
+  }
+
+  function worldPerPx(){
+    const h = cv.height || 600;
+    return (2 * cam.dist * Math.tan(17 * Math.PI / 180)) / h;
+  }
+
+  function panPx(dx, dy){
+    const k = worldPerPx();
+    const rx = -Math.sin(cam.theta), ry = Math.cos(cam.theta); // 相机水平右向
+    cam.tx -= rx * dx * k;      // 横向拖动：沿相机右向平移观察目标
+    cam.ty -= ry * dx * k;
+    cam.tz += dy * k;           // 纵向拖动：抬高/降低观察目标
+    need = true;
+  }
+
+  function bindEvents(){
+    cv.addEventListener('pointerdown', e => {
+      if (e.button === 2 || e.shiftKey || e.ctrlKey){ panning = true; }
+      else { panning = false; dragging = true; }
+      last = [e.clientX, e.clientY];
+      try { cv.setPointerCapture(e.pointerId); } catch(_) {}
+    });
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    const stop = () => { dragging = false; panning = false; last = null; };
+    cv.addEventListener('pointerup', stop);
+    cv.addEventListener('pointercancel', stop);
+    cv.addEventListener('pointermove', e => {
+      if (!last) return;
+      const dx = e.clientX - last[0], dy = e.clientY - last[1];
+      if (panning){
+        panPx(dx, dy);
+      } else if (dragging){
+        cam.theta -= dx * 0.009;
+        cam.phi = Math.min(1.50, Math.max(-0.32, cam.phi + dy * 0.009));
+        need = true;
+      }
+      last = [e.clientX, e.clientY];
+    });
+    cv.addEventListener('wheel', e => {
+      e.preventDefault();
+      cam.dist = Math.min(1600, Math.max(120, cam.dist * Math.exp(e.deltaY * 0.0012)));
+      need = true;
+    }, {passive: false});
+    cv.addEventListener('touchmove', e => {
+      if (e.touches.length === 2){
+        e.preventDefault();
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                             e.touches[0].clientY - e.touches[1].clientY);
+        if (pinch){
+          cam.dist = Math.min(1600, Math.max(120, cam.dist * (pinch / d)));
+          need = true;
+        }
+        pinch = d;
+        const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        if (touchMid) panPx(mx - touchMid[0], my - touchMid[1]);
+        touchMid = [mx, my];
+        last = null;
+      }
+    }, {passive: false});
+    cv.addEventListener('touchend', () => { pinch = 0; touchMid = null; last = null; });
+    cv.addEventListener('dblclick', () => { if (lastData) load(lastData); });
+  }
+
+  function resize(){
+    if (!cv || !gl) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(320, Math.floor(cv.clientWidth * dpr));
+    const h = Math.max(240, Math.floor(cv.clientHeight * dpr));
+    if (cv.width !== w || cv.height !== h){
+      cv.width = w; cv.height = h;
+      need = true;
+    }
+    gl.viewport(0, 0, cv.width, cv.height);
+  }
+
+  function buildGrid(data){
+    bed = data.bed || [256, 256, 256];
+    const a = bed[0], b = bed[1];
+    const batches = [];
+
+    // 盘面填充
+    const q = [0,0,0.01,  a,0,0.01,  a,b,0.01,  0,0,0.01,  a,b,0.01,  0,b,0.01];
+    let buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q), gl.STATIC_DRAW);
+    batches.push({buf, count: 6, color: hex('#151d26'), mode: gl.TRIANGLES});
+
+    // 10 mm 网格
+    const step = 10, z = 0.06, v = [];
+    for (let x = 0; x <= a + 0.01; x += step) v.push(x, 0, z, x, b, z);
+    for (let y = 0; y <= b + 0.01; y += step) v.push(0, y, z, a, y, z);
+    buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    batches.push({buf, count: v.length / 3, color: hex('#25303d'), mode: gl.LINES});
+
+    // 盘边框
+    const zf = 0.09, e = [0,0,zf, a,0,zf,  a,0,zf, a,b,zf,  a,b,zf, 0,b,zf,  0,b,zf, 0,0,zf];
+    buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(e), gl.STATIC_DRAW);
+    batches.push({buf, count: e.length / 3, color: hex('#3d5268'), mode: gl.LINES});
+
+    // 禁放区
+    const ex = data.exclude || [];
+    if (ex.length){
+      const v2 = [];
+      for (const r of ex){
+        const zz = 0.11;
+        v2.push(r[0],r[1],zz, r[2],r[1],zz,  r[2],r[1],zz, r[2],r[3],zz,
+                r[2],r[3],zz, r[0],r[3],zz,  r[0],r[3],zz, r[0],r[1],zz);
+      }
+      buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v2), gl.STATIC_DRAW);
+      batches.push({buf, count: v2.length / 3, color: hex('#c8553d'), mode: gl.LINES});
+    }
+
+    batches.forEach(x => { if (!x.buf) x.buf = buf; });
+    lines = batches;
+    return lines;
+  }
+
+  function fitCamera(objects){
+    if (!objects || !objects.length){
+      cam.tx = bed[0] / 2; cam.ty = bed[1] / 2; cam.tz = 18; cam.dist = 520;
+      return;
+    }
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (const o of objects){
+      const d = o.dims, p = o.pos;
+      lo[0] = Math.min(lo[0], p[0] - d[0] / 2); hi[0] = Math.max(hi[0], p[0] + d[0] / 2);
+      lo[1] = Math.min(lo[1], p[1] - d[1] / 2); hi[1] = Math.max(hi[1], p[1] + d[1] / 2);
+      lo[2] = Math.min(lo[2], p[2]);            hi[2] = Math.max(hi[2], p[2] + d[2]);
+    }
+    cam.tx = (lo[0] + hi[0]) / 2;
+    cam.ty = (lo[1] + hi[1]) / 2;
+    cam.tz = (lo[2] + hi[2]) / 2;
+    const diag = Math.hypot(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]);
+    // 让模型占据视野的大部分，同时还能看见盘边
+    cam.dist = Math.max(240, Math.min(900, diag * 1.55 + 120));
+  }
+
+  function load(data){
+    init();
+    lastData = data;
+    objs.forEach(o => {
+      gl.deleteBuffer(o.pb); gl.deleteBuffer(o.nb); gl.deleteBuffer(o.ib);
+    });
+    const created = [];
+    for (const o of data.objects){
+      const pos = b64ToBuf(o.tv, 'f32');
+      const nor = b64ToBuf(o.tn, 'f32');
+      const idx = b64ToBuf(o.ti, o.idx_bytes === 2 ? 'u16' : 'u32');
+      const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+      gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+      const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+      gl.bufferData(gl.ARRAY_BUFFER, nor, gl.STATIC_DRAW);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+      created.push({
+        pb, nb, ib, count: idx.length,
+        itype: o.idx_bytes === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
+        color: hex(o.color), off: o.pos, dims: o.dims, name: o.name,
+      });
+    }
+    objs = created;
+    buildGrid(data);
+    fitCamera(data.objects);
+    ready = true;
+    need = true;
+  }
+
+  function render(){
+    if (!gl) return;
+    resize();
+    const w = cv.width, h = cv.height;
+    gl.clearColor(0.067, 0.086, 0.114, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    const aspect = w / Math.max(1, h);
+    const P = perspective(34 * Math.PI / 180, aspect, 5, 4000);
+    const cp = Math.cos(cam.phi), sp = Math.sin(cam.phi);
+    const eye = [
+      cam.tx + cam.dist * cp * Math.cos(cam.theta),
+      cam.ty + cam.dist * cp * Math.sin(cam.theta),
+      cam.tz + cam.dist * sp,
+    ];
+    const V = lookAt(eye, [cam.tx, cam.ty, cam.tz], [0, 0, 1]);
+    const MVP = mul(P, V);
+
+    if (ready){
+      // 网格线
+      gl.useProgram(progLine);
+      gl.uniformMatrix4fv(locL.uMVP, false, MVP);
+      gl.uniform3f(locL.uOff, 0, 0, 0);
+      for (const l of lines){
+        gl.uniform3fv(locL.uColor, l.color);
+        gl.bindBuffer(gl.ARRAY_BUFFER, l.buf);
+        gl.enableVertexAttribArray(locL.aPos);
+        gl.vertexAttribPointer(locL.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(l.mode || gl.LINES, 0, l.count);
+      }
+      // 对象
+      gl.useProgram(prog);
+      gl.uniformMatrix4fv(loc.uMVP, false, MVP);
+      for (const o of objs){
+        gl.uniform3f(loc.uOff, o.off[0], o.off[1], o.off[2]);
+        gl.uniform3fv(loc.uColor, o.color);
+        gl.bindBuffer(gl.ARRAY_BUFFER, o.pb);
+        gl.enableVertexAttribArray(loc.aPos);
+        gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, o.nb);
+        gl.enableVertexAttribArray(loc.aNor);
+        gl.vertexAttribPointer(loc.aNor, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.ib);
+        gl.drawElements(gl.TRIANGLES, o.count, o.itype, 0);
+      }
+      // 悬空红点：关掉深度测试，保证任何角度都看得见
+      if (hitCount){
+        gl.useProgram(progLine);
+        gl.uniformMatrix4fv(locL.uMVP, false, MVP);
+        gl.uniform3f(locL.uOff, 0, 0, 0);
+        gl.uniform3fv(locL.uColor, hex('#ff4d4d'));
+        gl.disable(gl.DEPTH_TEST);
+        gl.bindBuffer(gl.ARRAY_BUFFER, hitBuf);
+        gl.enableVertexAttribArray(locL.aPos);
+        gl.vertexAttribPointer(locL.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.POINTS, 0, hitCount);
+        gl.enable(gl.DEPTH_TEST);
+      }
+    }
+  }
+
+  function loop(){
+    if (need){ render(); need = false; }
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', () => { need = true; });
+
+  function setHits(points){
+    init();
+    hitPts = points || [];
+    if (hitBuf){ gl.deleteBuffer(hitBuf); hitBuf = null; }
+    hitCount = 0;
+    if (!hitPts.length){ need = true; return; }
+    const arr = new Float32Array(hitPts.length * 3);
+    hitPts.forEach((p, i) => { arr[i*3] = p[0]; arr[i*3+1] = p[1]; arr[i*3+2] = p[2] + 0.15; });
+    hitBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, hitBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+    hitCount = hitPts.length;
+    need = true;
+  }
+
+  function view(name){
+    if (!ready && name !== 'reset') return;
+    if (name === 'reset'){ if (lastData) load(lastData); return; }
+    if (name === 'top'){ cam.phi = 1.48; cam.theta = -Math.PI / 2; }
+    if (name === 'front'){ cam.phi = 0.10; cam.theta = -Math.PI / 2; }
+    if (name === 'side'){ cam.phi = 0.10; cam.theta = 0; }
+    if (name === 'bottom'){ cam.phi = -0.26; cam.theta = -1.15; cam.tz = Math.max(cam.tz, 42); }
+    need = true;
+  }
+
+  function focus(idx){
+    const o = objs[idx];
+    if (!o) return;
+    cam.tx = o.off[0];
+    cam.ty = o.off[1];
+    cam.tz = o.off[2] + (o.dims ? o.dims[2] / 2 : 10);
+    const big = o.dims ? Math.max(o.dims[0], o.dims[1], o.dims[2]) : 30;
+    cam.dist = Math.max(110, Math.min(420, big * 3.0 + 80));
+    need = true;
+  }
+
+  return {load, setHits, view, focus,
+          resize: () => { need = true; }, get ready(){ return ready; }};
+})();
+
+/* ---------------------------------------------------------------- 返回 / 重来 */
+
+$('#btnBack').onclick = () => { setStep(2); updateTotal(); };
+
+$('#btnToUpload').onclick = () => {
+  loadLibrary(); loadHistory();
+  state.picked = [];
+  const fl = $('#upFiles');
+  if (fl) fl.value = '';
+  $('#pickList').innerHTML = '';
+  $('#btnUpload').disabled = true;
+  $('#btnUpload').textContent = '确认上传';
+  $('#upErr').classList.add('hidden');
+  $('#arrErr').classList.add('hidden');
+  setStep(1);
+};
+
+$('#btnPreviewBack').onclick = () => {
+  setStep(3);
+  setTimeout(function(){ V3.resize(); }, 60);
+};
+
+$('#btnAgain').onclick = () => {
+  loadLibrary(); loadHistory();
+  clearInterval(state.timer);
+  state.jobId = null; state.job = null; state.picked = [];
+  $('#upFiles').value = '';
+  $('#pickList').innerHTML = '';
+  $('#models').innerHTML = '';
+  $('#progress').innerHTML = '';
+  $('#btnUpload').disabled = true;
+  $('#btnUpload').textContent = '确认上传';
+  setStep(1);
+};
+
+/* ---------------------------------------------------------------- ④ 发送 */
+
+/* ---------------------------------------------------------------- ④ 导出 */
+
+$('#btnSend').onclick = async () => {
+  const btn = $('#btnSend');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 切片并上传…';
+  setStep(4);
+  $('#progress').innerHTML = '<div class="kv"><span>状态</span><b>准备切片…</b></div>';
+  try {
+    await api('/api/jobs/' + state.jobId + '/confirm', {method: 'POST'});
+    trackResult();
+  } catch (e) {
+    $('#progress').innerHTML = '<div class="err">' + e.message + '</div>';
+    btn.disabled = false;
+    btn.textContent = '导出到打印机';
+  }
+};
+
+function trackResult(){
+  clearInterval(state.timer);
+  renderProgress({state:'slicing'});
+  state.timer = setInterval(async () => {
+    try {
+      const r = await api(`/api/jobs/${state.jobId}/result`);
+      renderProgress(r);
+      if (r.state === 'done' || r.state === 'failed'){
+        clearInterval(state.timer);
+        $('#btnSend').disabled = false;
+        $('#btnSend').textContent = '导出到打印机';
+      }
+    } catch(e){ clearInterval(state.timer); }
+  }, 2000);
+}
+
+function renderProgress(r){
+  const map = {arranging:'排版中…', slicing:'切片中…', uploading:'上传中…', done:'完成', failed:'失败',
+               arranged:'已摆盘', parsed:'已解析'};
+  let html = `<div class="kv"><span>状态</span><b>${map[r.state] || r.state}</b></div>`;
+  const s = r.slice || {};
+  if (s.print_time) html += `<div class="kv"><span>打印时间</span><b>${s.print_time}</b></div>`;
+  if (s.filament_g != null) html += `<div class="kv"><span>耗材</span><b>${s.filament_g} g</b></div>`;
+  if (s.support && s.support.lines != null){
+    const sp = s.support, bad = sp.wanted && sp.lines === 0;
+    html += `<div class="kv"><span>支撑</span><b${bad ? ' style="color:#ff7b7b"' : ''}>${sp.lines} 条${sp.interface ? '（界面 ' + sp.interface + ' 条）' : ''}</b></div>`;
+    if (bad) html += `<div class="hint" style="color:#ff8b8b">勾了支撑，但这盘一条都没长出来；文件照常可以上传。</div>`;
+  }
+  const u = r.upload || {};
+  if (u.remote) html += `<div class="kv"><span>SD 卡文件</span><b class="file">${u.remote}</b></div>`;
+  if (r.error_code) html += `<div class="err">${r.error_code} ${r.message||''}</div>`;
+  if (r.state === 'done'){
+    html += `<div class="hint">${r.hint || ''}</div>
+      <a class="btn ghost" style="text-align:center;text-decoration:none;margin-top:10px"
+         href="bambu-handy://">打开 Handy</a>`;
+  }
+  $('#progress').innerHTML = html;
+}
+
+health(); loadPresets(); renderPalette(); loadLibrary(); loadHistory(); setInterval(health, 30000);
+</script>
+
+<div class="sheet hidden" id="objSheet">
+  <div class="sheet-card">
+    <div class="sheet-hd"><b id="sheetName">对象</b>
+      <button class="sheet-x" id="sheetClose">×</button></div>
+    <canvas class="canvas3d" id="sheetCanvas"></canvas>
+    <img class="sheet-img hidden" id="sheetImg" alt="">
+    <div class="mvhint">拖动旋转 · 双指或滚轮缩放</div>
+    <div class="sheet-meta" id="sheetMeta"></div>
+    <div style="font-size:13px;color:#cfe0f0;margin-top:10px">这件要不要支撑</div>
+    <div class="seg" id="sheetSeg">
+      <button data-v="off">不用支撑</button>
+      <button data-v="on">要支撑</button>
+    </div>
+    <div class="sheet-tip" id="sheetTip"></div>
+  </div>
+</div>
+</body>
+</html>

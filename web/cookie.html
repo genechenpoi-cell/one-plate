@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MakerWorld 登录 Cookie</title>
+<style>
+body{font-family:-apple-system,"Segoe UI",sans-serif;background:#f5f6f8;margin:0;padding:20px;color:#222}
+h1{font-size:18px;margin:0 0 8px}
+p{font-size:13px;line-height:1.7;color:#555;margin:0 0 12px}
+textarea{width:100%;height:180px;box-sizing:border-box;padding:10px;font-size:13px;border:1px solid #ccd;border-radius:8px;font-family:ui-monospace,Consolas,monospace}
+button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:8px;background:#1a8f4c;color:#fff;font-size:15px}
+#out{margin-top:12px;font-size:13px;color:#1a8f4c;min-height:20px;word-break:break-all}
+ol{font-size:13px;line-height:1.9;color:#555;padding-left:18px}
+</style>
+</head>
+<body>
+<h1>填一次 MakerWorld 登录 Cookie</h1>
+<ol>
+<li>电脑上打开 <b>makerworld.com.cn</b>，确认已登录</li>
+<li>按 <b>F12</b> 打开开发者工具 → 切到 <b>网络 / Network</b></li>
+<li>刷新页面，点任意一条 <b>makerworld.com.cn</b> 的请求</li>
+<li>在「请求标头 / Request Headers」里找到 <b>cookie:</b>，把冒号后面<b>整行</b>复制</li>
+<li>粘到下面提交（只写进本机 .env，不在页面回显内容）</li>
+</ol>
+<textarea id="c" placeholder="粘贴 cookie 请求头的值，形如 __cf_bm=...; token=...; _t=..."></textarea>
+<button id="go">保存并生效</button>
+<div id="out"></div>
+<script>
+document.getElementById('go').onclick = async () => {
+  const v = document.getElementById('c').value.trim();
+  const out = document.getElementById('out');
+  if (!v) { out.style.color = '#c33'; out.textContent = '内容为空'; return; }
+  out.style.color = '#666'; out.textContent = '提交中…';
+  try {
+    const r = await fetch('/api/config/makerworld-cookie', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({cookie: v})
+    });
+    const j = await r.json();
+    if (j.ok) {
+      out.style.color = '#1a8f4c';
+      out.textContent = '已写入 .env：长度 ' + j.length + ' 字符，' + j.pairs + ' 个键。可以去贴模型链接了。';
+      document.getElementById('c').value = '';
+    } else {
+      out.style.color = '#c33'; out.textContent = '失败：' + JSON.stringify(j);
+    }
+  } catch (e) {
+    out.style.color = '#c33'; out.textContent = '请求失败：' + e;
+  }
+};
+</script>
+</body>
+</html>

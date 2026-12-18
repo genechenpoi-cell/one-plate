@@ -1,0 +1,37 @@
+makerworld:
+  base_url: https://makerworld.com.cn
+  request_interval_s: 5      # 两次请求之间的最小间隔，降低风控概率
+  cache_dir: data/cache
+
+printer:
+  name: P1S
+  host: 192.168.1.100        # 实测局域网地址（原方案写的 192.168.1.50 与实际网段不符）
+  ftps_port: 990
+  ftps_user: bblp
+  series: P1S                # 用于校验切片产物机型
+
+bed:
+  size: [256, 256, 256]      # mm，P1S 官方面板
+  plate_type: textured_pei   # 默认盘面类型
+  # 禁放区（左前角 18x28）：P1S 切刀/擦嘴机构所在位置，模型压上去会撞刀
+  exclude_zones:
+    - [0, 0, 18, 28]
+
+arrange:
+  spacing_mm: 8               # 件间距（6 太挤，网格板翘边会互相顶）
+  allow_rotate: true
+  margin_mm: 8              # 四边留白(mm)，8 够用；想更靠中间可调 12~15
+  center: true               # 摆完把整组尽量挪到盘中心
+
+slicer:
+  exe: E:\software\OrcaSlicer\orca-slicer.exe
+  timeout_s: 600
+  profiles_dir: profiles
+
+server:
+  bind_host: 0.0.0.0
+  bind_port: 8848
+
+jobs:
+  work_dir: data/jobs
+  keep_days: 7

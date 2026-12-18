@@ -1,0 +1,40 @@
+# 预设清单：路径相对 OrcaSlicer 的 resources\profiles
+# 实测 Orca 2.5 的 --load-settings 只认它自己 bundle 内的路径，所以这里存相对路径，
+# 由 app.slicer 拼成绝对路径后传命令行。
+presets:
+  pla_basic_020:
+    label: "PLA Basic · 0.20mm 标准"
+    machine: "BBL/machine/Bambu Lab P1S 0.4 nozzle.json"
+    process: "BBL/process/0.20mm Standard @BBL X1C.json"
+    filament: "BBL/filament/Bambu PLA Basic @BBL P1S 0.4 nozzle.json"
+    material: PLA
+    nozzle: 0.4
+    layer_height: 0.20
+    overrides:
+      curr_bed_type: "Textured PEI Plate"      # 低温板 35C -> 纹理 PEI 55C
+      initial_layer_speed: ["30", "30"]        # 首层 50 -> 30 mm/s
+      first_layer_flow_ratio: ["1.03", "1.03"] # 首层流量 +3%
+
+  pla_basic_016:
+    label: "PLA Basic · 0.16mm 精细"
+    machine: "BBL/machine/Bambu Lab P1S 0.4 nozzle.json"
+    process: "BBL/process/0.16mm Optimal @BBL X1C.json"
+    filament: "BBL/filament/Bambu PLA Basic @BBL P1S 0.4 nozzle.json"
+    material: PLA
+    nozzle: 0.4
+    layer_height: 0.16
+    overrides:
+      curr_bed_type: "Textured PEI Plate"      # 低温板 35C -> 纹理 PEI 55C
+      initial_layer_speed: ["30", "30"]        # 首层 50 -> 30 mm/s
+      first_layer_flow_ratio: ["1.03", "1.03"] # 首层流量 +3%
+
+  petg_hf_020:
+    label: "PETG HF · 0.20mm 标准"
+    machine: "BBL/machine/Bambu Lab P1S 0.4 nozzle.json"
+    process: "BBL/process/0.20mm Standard @BBL X1C.json"
+    filament: "BBL/filament/Bambu PETG HF @BBL P1S 0.4 nozzle.json"
+    material: PETG
+    nozzle: 0.4
+    layer_height: 0.20
+    overrides:
+      curr_bed_type: "Textured PEI Plate"
