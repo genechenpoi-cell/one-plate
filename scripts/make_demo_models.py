@@ -1,7 +1,7 @@
 """从 OrcaSlicer 自带的真模型里抽单件，导出成可直接上传的单对象 3MF。
 
 素材：resources\\handy_models\\OrcaSliced.3mf（三只猫，75×75 底面）
-目的：给拼盘做真实模型的 demo 与 3D 预览素材
+目的：给摆盘做真实模型的 demo 与 3D 预览素材
 """
 import sys, zipfile
 sys.path.insert(0, r"E:\p1s-plate-hub")

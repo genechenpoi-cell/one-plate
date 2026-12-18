@@ -1,4 +1,4 @@
-﻿# 启动 P1S 拼盘服务（前台运行，关掉窗口即停止）
+# 启动 one-plate 服务（前台运行，关掉窗口即停止）
 # 用法：右键"使用 PowerShell 运行"，或在 PowerShell 里执行本文件
 
 $root = 'E:\p1s-plate-hub'
@@ -23,7 +23,7 @@ $ip = (Get-NetIPAddress -AddressFamily IPv4 |
        Select-Object -First 1 -ExpandProperty IPAddress)
 
 Write-Host ""
-Write-Host "  P1S 多模型拼盘  http://${ip}:8848"
+Write-Host "  one-plate · 一盘搞定  http://${ip}:8848"
 Write-Host "  访问码：$code"
 Write-Host "  打印机：config.yaml 里的 printer.host"
 Write-Host "  停止服务：Ctrl + C"

@@ -239,7 +239,7 @@ H5 ① 卡片下方新增「上传并打印」：选一个或多个 `.3mf`，提
 - step2 → step1：`#btnToUpload`（清空已选文件与报错）。
 - step3 → step2：`#btnBack`（重新选择）。
 - step4 → step3：`#btnPreviewBack`（切回后调用 `V3.resize()`）。
-## 模型库 / 拼盘历史 / 多色开关（2026-12-18 第三批）
+## 模型库 / 历史记录 / 多色开关（2026-12-18 第三批）
 
 ### 默认单色，多色要勾
 - 选件页顶部有「多色（每件选 AMS 槽）」勾选框，**默认不勾**。不勾时：色块隐藏、`object_selection.color` 强制 1、切片只写 1 个耗材（`filament_colour` 单值、gcode 无 T0/T1）。打印时 Handy 里只选文件 → 开始，颜色由实机那卷料决定。
@@ -252,7 +252,7 @@ H5 ① 卡片下方新增「上传并打印」：选一个或多个 `.3mf`，提
 - 删除只删文件与库记录；历史仍保留预览与参数，但标「模型已删」、「再来一单」置灰。
 - 接口：`GET /api/library`、`GET /api/library/{fid}/thumb?name=&size=`、`DELETE /api/library/{fid}`。
 
-### 拼盘历史（GET /api/history，最多 40 条）
+### 历史记录（GET /api/history，最多 40 条）
 - 字段：`id/created_at/state/pieces/print_time/filament_g/remote/title/preview/can_reuse/multicolor/error_code`。
 - 「看结果」浮层：俯视 SVG + 件数 / 打印时长 / 耗材 / SD 卡文件名 / 状态。
 - 「再来一单」→ `POST /api/jobs/{id}/reuse`：复制 models / selection / preset / palette / advanced / multicolor 成新任务（`reused_from` 指回原任务），直接进选件页。

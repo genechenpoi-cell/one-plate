@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:,">
-<title>one-plate · 拼盘</title>
+<title>one-plate · 一盘搞定</title>
 <style>
   :root{
     --bg:#0f1319; --card:#171d26; --line:#26303d; --text:#e6edf5;
@@ -195,7 +195,7 @@
 </style>
 </head>
 <body>
-<h1>one-plate · 多模型拼盘</h1>
+<h1>one-plate · 一盘搞定</h1>
 <div class="sub">官网下好的 3MF 传上来 → 选件 → 摆盘 → 推到 SD 卡</div>
 
 <div class="card">
@@ -230,7 +230,7 @@
     </div>
   </details>
   <details class="advbox" id="histBox">
-    <summary>拼盘历史<span id="histCount"></span></summary>
+    <summary>历史记录<span id="histCount"></span></summary>
     <div id="histList"></div>
   </details>
 </div>
@@ -463,7 +463,7 @@ function renderLibrary(){
       ev.stopPropagation();
       const m = state.lib.find(x => x.id === b.dataset.id);
       if (!m) return;
-      if (!confirm('删除模型「' + m.name + '」？\n拼盘历史仍会保留，但这条记录不能再二次拼盘。')) return;
+      if (!confirm('删除模型「' + m.name + '」？\n历史记录仍会保留，但这条不能再拿来摆盘。')) return;
       try { await api('/api/library/' + m.id, {method: 'DELETE'}); }
       catch (e) { alert('删除失败：' + e.message); return; }
       state.libSel = state.libSel.filter(x => x !== m.id);
@@ -542,7 +542,7 @@ function renderHistory(){
   const cnt = $('#histCount');
   if (cnt) cnt.textContent = state.hist.length ? '（' + state.hist.length + '）' : '';
   if (!state.hist.length){
-    box.innerHTML = '<div class="hint" style="padding:4px 0 10px">还没有拼盘记录</div>';
+    box.innerHTML = '<div class="hint" style="padding:4px 0 10px">还没有历史记录</div>';
     return;
   }
   box.innerHTML = state.hist.map(h => {
@@ -574,7 +574,7 @@ async function showHistory(id){
     const s = job.slice || {}, u = job.upload || {};
     const models = job.models || [];
     let html = '<div style="font-size:15px;font-weight:600;margin-bottom:8px">'
-      + (models[0] && (models[0].display || models[0].title) ? (models[0].display || models[0].title) : '拼盘')
+      + (models[0] && (models[0].display || models[0].title) ? (models[0].display || models[0].title) : '一盘')
       + '</div>';
     if (job.preview) html += '<img class="bigimg" src="/api/jobs/' + id
       + '/preview.svg?v=' + Date.now() + '">';

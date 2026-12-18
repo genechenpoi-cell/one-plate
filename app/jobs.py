@@ -554,7 +554,7 @@ def submit_and_wait(job_id: str, stage: str, timeout: float = 300) -> dict:
 # ---------------------------------------------------------------- 清理
 
 def list_history(limit: int = 40) -> list[dict]:
-    """拼盘历史：扫 jobs 目录里的 job.json，按时间倒序。"""
+    """历史记录：扫 jobs 目录里的 job.json，按时间倒序。"""
     root = settings.jobs_dir
     items: list[dict] = []
     if not root.exists():
