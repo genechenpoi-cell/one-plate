@@ -436,7 +436,7 @@ H5 ① 卡片下方新增「上传并打印」：选一个或多个 `.3mf`，提
 - `profiles/`：Orca 预设（机器 P1S、PLA 基本耗材、0.20 工艺、`presets.yaml`）
 - `models/`：三个 orca cat 示例件，自测用
 - `scripts/`：启动、防火墙、开机自启、验证脚本
-- `docs/`：搭建方案与预览图
+- `docs/`：搭建方案、设计笔记，以及 `docs/screens/` 下的手机页面截图
 - 根目录：`config.yaml`、`requirements.txt`、`README.md`、`.env.example`、`.gitignore`
 
 ### 刻意不入库（`.gitignore` 里）
