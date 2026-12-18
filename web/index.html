@@ -192,9 +192,12 @@
   .seg button.on.offmode{background:#4a1d1d;border-color:#8f3f3f;color:#ffdede}
   .sheet-tip{font-size:12px;color:#ffcf7a;line-height:1.65;margin-top:4px}
   .supbadge.manual{background:#3fbf6a}
+  .langbtn{position:fixed;top:10px;right:10px;z-index:60;background:#1b2430;color:#cfdbe8;border:1px solid #2a3644;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+  .langbtn:active{background:#22303f}
 </style>
 </head>
 <body>
+<button id="langBtn" class="langbtn">EN</button>
 <h1>one-plate · 一盘搞定</h1>
 <div class="sub">官网下好的 3MF 传上来 → 选件 → 摆盘 → 推到 SD 卡</div>
 
@@ -319,6 +322,7 @@
   <button class="btn ghost" id="btnAgain" style="margin-top:10px">再传一批</button>
 </div>
 
+<script src="i18n.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { jobId: null, job: null, timer: null, multi: false, lib: [], hist: [], libSel: [],
