@@ -4,7 +4,17 @@
 
 Turn a pile of downloaded 3MF/STL models into a single printable plate: auto-arrange, grade each part for overhangs, toggle support per object, slice on your PC, and push the result straight to the printer's SD card — all from a phone browser on your LAN.
 
-![3D plate preview](docs/preview-3d.png)
+<p align="center">
+  <img src="docs/screens/3-arrange.png" width="320" alt="3D plate preview with overhang markers" />
+</p>
+
+<p align="center">
+  <img src="docs/screens/1-upload.png" width="176" alt="Upload page" />&nbsp;&nbsp;
+  <img src="docs/screens/2-pick.png" width="176" alt="Pick objects, per-object support switch" />&nbsp;&nbsp;
+  <img src="docs/screens/4-devices.png" width="176" alt="LAN printer discovery" />
+</p>
+
+<p align="center"><em>Screenshots from a 430 × 932 phone viewport: upload → pick objects with per-part support grading → 3D plate layout with red overhang dots → LAN printer discovery.</em></p>
 
 [中文完整手册](README.zh-CN.md)
 

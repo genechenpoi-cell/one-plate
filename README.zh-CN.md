@@ -10,6 +10,19 @@
 
 ---
 
+## 界面
+
+<p align="center">
+  <img src="docs/screens/1-upload.png" width="176" alt="上传与预设" />&nbsp;&nbsp;
+  <img src="docs/screens/2-pick.png" width="176" alt="选件与按件支撑" />&nbsp;&nbsp;
+  <img src="docs/screens/3-arrange.png" width="176" alt="3D 摆盘预览" />&nbsp;&nbsp;
+  <img src="docs/screens/4-devices.png" width="176" alt="局域网设备发现" />
+</p>
+
+430 × 932 手机视口实拍：① 上传 + 机型/材料/质量/板型四下拉；② 选件，逐件支撑开关与悬空提示；③ 3D 摆盘，红点标悬空并给出结论；④ 扫描局域网拓竹设备、填访问码、多设备切换。
+
+---
+
 ## 当前状态（2026-12-18 更新）
 
 | 环节 | 状态 | 说明 |
@@ -45,7 +58,7 @@
 
 来源：`resources\handy_models\OrcaSliced.3mf`，用 `scripts\make_demo_models.py` 抽出并居中。
 两件一起摆盘实测：占用率 20%；切片 7.6 秒出结果 1h47m / 65.9g（PLA 21.75 米），产物 `.gcode.3mf` 3.6MB；
-3D 预览 3.6 万三角面、数据 866KB、生成 1.2 秒。截图见 `docs/preview-3d.png`。
+3D 预览 3.6 万三角面、数据 866KB、生成 1.2 秒。截图见 `docs/screens/3-arrange.png`。
 
 ---
 
